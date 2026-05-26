@@ -31,4 +31,9 @@ synccaster:
 
 ai_pre_review:
   base_url: "${AI_PRE_REVIEW_BASE_URL}"
+  workspace_id: "${AI_PRE_REVIEW_WORKSPACE_ID}"
+  employee_code: "${AI_PRE_REVIEW_EMPLOYEE_CODE}"
+  user_id: "${AI_PRE_REVIEW_USER_ID}"
+  org_id: "${AI_PRE_REVIEW_ORG_ID}"
+  role: "${AI_PRE_REVIEW_ROLE}"
   jwt_secret: "${AI_PRE_REVIEW_JWT_SECRET}"
