@@ -28,7 +28,8 @@ synccaster:
 # AI 预审（CoPaw 网关）
 ai_pre_review:
   workspace_id: 977
-  employee_code: "7579"
+  employee_code: "w75799"
   user_id: 49412
   org_id: 1
   role: "admin"
+  jwt_secret: "change-me-to-random-32-hex"

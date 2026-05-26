@@ -147,11 +147,11 @@ class Settings(BaseModel):
     synccaster_agent_base: str = "http://127.0.0.1:39124"
     ai_pre_review_base_url: str = "http://10.6.148.84:8001"
     ai_pre_review_workspace_id: int = 977
-    ai_pre_review_employee_code: str = "7579"
-    ai_pre_review_jwt_secret: str = "change-me-to-random-32-hex"
+    ai_pre_review_employee_code: str = "w75799"
     ai_pre_review_user_id: int = 49412
     ai_pre_review_org_id: int = 1
     ai_pre_review_role: str = "admin"
+    ai_pre_review_jwt_secret: str = "change-me-to-random-32-hex"
     credential_encryption_key: str | None = None
 
     @classmethod
@@ -181,11 +181,11 @@ class Settings(BaseModel):
             synccaster_agent_base=synccaster.get("agent_base", "http://127.0.0.1:39124"),
             ai_pre_review_base_url=ai.get("base_url", "http://10.6.148.84:8001"),
             ai_pre_review_workspace_id=ai.get("workspace_id", 977),
-            ai_pre_review_employee_code=ai.get("employee_code", "7579"),
-            ai_pre_review_jwt_secret=ai.get("jwt_secret", "change-me-to-random-32-hex"),
+            ai_pre_review_employee_code=ai.get("employee_code", "w75799"),
             ai_pre_review_user_id=ai.get("user_id", 49412),
             ai_pre_review_org_id=ai.get("org_id", 1),
             ai_pre_review_role=ai.get("role", "admin"),
+            ai_pre_review_jwt_secret=ai.get("jwt_secret", "change-me-to-random-32-hex"),
         )
 
     @model_validator(mode="after")
@@ -206,8 +206,6 @@ class Settings(BaseModel):
                 "JWT_SECRET 使用默认值，已自动生成安全随机密钥并保存到 .env。"
                 "所有现有 JWT Token 已失效，用户需要重新登录。"
             )
-        # ai_pre_review_jwt_secret 不再自动生成/覆盖。
-        # 请直接通过 YAML 配置或环境变量设置。
         return self
 
 
