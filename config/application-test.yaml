@@ -1,0 +1,21 @@
+# ============================================================
+# 测试环境配置
+# 激活方式: APP_ENV=test
+# ============================================================
+
+app:
+  debug: false
+
+server:
+  host: "0.0.0.0"
+  port: 5173
+
+api:
+  base: "${VITE_API_BASE:/api}"
+
+synccaster:
+  agent_base: "${VITE_SYNCCASTER_AGENT_BASE:/synccaster-agent}"
+
+proxy:
+  api_target: "${API_TARGET:http://test-api:8000}"
+  agent_target: "${AGENT_TARGET:http://test-agent-bridge:39123}"

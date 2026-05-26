@@ -1,0 +1,16 @@
+{
+  "name": "@moderation-platform/agent-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "moderation-agent-bridge-native": "./dist/native-host.js",
+    "moderation-agent-bridge-mcp": "./dist/mcp.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@moderation-platform/agent-protocol": "file:../agent-protocol"
+  }
+}

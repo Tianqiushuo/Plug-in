@@ -1,0 +1,9 @@
+node_modules
+dist
+.DS_Store
+*.local
+.embedded-agent-state.json
+# 含本机路径与扩展 ID，由 scripts/register-syncCaster-native-host.ps1 生成
+packages/agent-bridge/org.synccaster.bridge.json
+.vscode/*
+!.vscode/extensions.json

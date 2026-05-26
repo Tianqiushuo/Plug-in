@@ -1,0 +1,43 @@
+{
+  "name": "moderation-platform",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "workspaces": [
+    "packages/agent-protocol",
+    "packages/agent-bridge"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "all": "npm run dev:all",
+    "dev:all": "vite",
+    "dev:all:cli-bridge": "concurrently -k -n BRIDGE,WEB \"npm run agent-bridge\" \"npm run dev\"",
+    "dev:all:embedded": "concurrently -k -n BRIDGE,WEB \"npm run agent-bridge:embedded\" \"npm run dev\"",
+    "dev:all:real": "npm run dev:all",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit",
+    "demo:publish-pipeline": "tsx scripts/publish-pipeline-demo.ts",
+    "agent-bridge:embedded": "tsx scripts/embedded-agent-bridge.ts",
+    "agent-protocol:build": "npm run build -w @moderation-platform/agent-protocol",
+    "agent-bridge:build": "npm run agent-protocol:build && npm run build -w @moderation-platform/agent-bridge",
+    "agent-bridge": "tsx ./packages/agent-bridge/src/native-host.ts",
+    "agent-bridge:mcp": "tsx ./packages/agent-bridge/src/mcp.ts",
+    "prepare": "npm run agent-bridge:build"
+  },
+  "dependencies": {
+    "element-plus": "^2.8.8",
+    "markdown-it": "^14.1.1",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "^14.1.2",
+    "@types/node": "^22.10.0",
+    "@vitejs/plugin-vue": "^5.2.1",
+    "concurrently": "^9.2.1",
+    "tsx": "^4.21.0",
+    "typescript": "~5.6.3",
+    "vite": "^6.0.5",
+    "vue-tsc": "^2.1.10"
+  }
+}
