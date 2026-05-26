@@ -1,0 +1,29 @@
+# ============================================================
+# 开发环境配置
+# 激活方式: APP_ENV=dev 或 python main.py --env dev
+# ============================================================
+
+app:
+  debug: true
+  log_level: "DEBUG"
+
+server:
+  host: "127.0.0.1"
+  port: 8000
+
+database:
+  host: "127.0.0.1"
+  port: 3306
+  name: "moderation_platform"
+  username: "root"
+  password: "1234"
+
+jwt:
+  secret: "fixed-secret-for-development-2026"
+
+synccaster:
+  agent_base: "http://127.0.0.1:39124"
+
+ai_pre_review:
+  base_url: "http://10.6.148.84:8001"
+  jwt_secret: "change-me-to-random-32-hex"
