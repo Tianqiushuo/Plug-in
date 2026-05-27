@@ -280,6 +280,11 @@ def _create_session(client: httpx.Client, cfg: _AiPreReviewCfg) -> int:
     return int(payload["id"])
 
 
+import logging
+
+logger = logging.getLogger(__name__)
+
+
 def request_ai_pre_review_stream(*, title: str, body_md: str) -> Generator[str, None, None]:
     """流式请求 AI 预审，使用 httpx.stream + iter_lines 逐行解析 SSE。
 
@@ -290,9 +295,11 @@ def request_ai_pre_review_stream(*, title: str, body_md: str) -> Generator[str, 
     prompt = _build_prompt(cfg, title=title, body_md=body_md)
     timeout = httpx.Timeout(120.0, connect=8.0)
 
+    logger.info("[StreamAI] starting session creation, title=%r", title)
     client = httpx.Client(timeout=timeout)
     try:
         session_id = _create_session(client, cfg)
+        logger.info("[StreamAI] session created, id=%d, calling cowork-sundray chat", session_id)
         url = f"{cfg.base_url}/api/v1/user/chat"
         req_body = {
             "workspace_id": cfg.workspace_id,
@@ -311,10 +318,11 @@ def request_ai_pre_review_stream(*, title: str, body_md: str) -> Generator[str, 
         try:
             if res.status_code >= 400:
                 error_text = res.read().decode("utf-8", errors="replace")[:300]
+                logger.error("[StreamAI] cowork-sundray returned HTTP %d: %s", res.status_code, error_text)
                 yield f"data: {json.dumps({'error': f'HTTP {res.status_code}: {error_text}'})}\n\n"
                 return
 
-            # iter_lines() 按行读取 SSE 响应
+            logger.info("[StreamAI] cowork-sundray responded, status=%d, headers=%r", res.status_code, dict(res.headers))
             for line in res.iter_lines():
                 line = line.strip()
                 if not line or line.startswith(":"):
@@ -334,8 +342,13 @@ def request_ai_pre_review_stream(*, title: str, body_md: str) -> Generator[str, 
                 delta = _extract_delta(event, evt_type)
                 if delta:
                     yield f"data: {json.dumps({'delta': delta})}\n\n"
+            logger.info("[StreamAI] stream ended normally")
         finally:
             res.close()
+    except Exception as e:
+        logger.error("[StreamAI] exception: %s: %s", type(e).__name__, e)
+        yield f"data: {json.dumps({'error': f'{type(e).__name__}: {e}'})}\n\n"
+        raise
     finally:
         client.close()
 
