@@ -99,11 +99,16 @@ def _resolve_all_env_vars(cfg: dict) -> dict:
 def load_config() -> dict:
     """
     加载配置（Spring Boot 风格）:
+      0. 加载 .env 文件（最先执行，确保 os.getenv 可用）
       1. application.yaml          基础配置
       2. application-{env}.yaml    环境覆盖
       3. 环境变量 ${VAR} 替换
-      4. .env 文件最终覆盖
     """
+    # 0. 最先加载 .env，确保后续解析 YAML 占位符时 os.getenv 能读到值
+    env_path = Path(".env")
+    if env_path.exists():
+        load_dotenv(env_path, override=True)
+
     active_env = _get_active_env()
 
     # 1. 加载公共基础配置
@@ -117,16 +122,6 @@ def load_config() -> dict:
 
     # 4. 解析环境变量占位符
     merged = _resolve_all_env_vars(merged)
-
-    # 5. 加载 .env 文件（最后覆盖）
-    env_path = Path(".env")
-    if env_path.exists():
-        load_dotenv(env_path, override=True)
-        # .env 中的值也需要解析占位符
-        for key in merged:
-            env_val = os.getenv(key.upper())
-            if env_val:
-                merged[key] = _resolve_env_vars(env_val)
 
     logger.info("配置加载完成 | 环境: %s | 基础: application.yaml | 覆盖: application-%s.yaml", active_env, active_env)
     return merged
