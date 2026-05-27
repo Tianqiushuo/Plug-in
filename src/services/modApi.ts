@@ -293,6 +293,36 @@ export async function preUploadAiReview(body: {
   })
 }
 
+/** 从嵌套对象中递归提取文本字段（适配 OpenAI style response.output） */
+function extractTextFromObject(node: unknown): string | null {
+  if (typeof node === 'string') return node
+  if (node == null || typeof node !== 'object') return null
+  if (Array.isArray(node)) {
+    const parts = node.map(extractTextFromObject).filter(Boolean)
+    return parts.length ? parts.join('') : null
+  }
+  const obj = node as Record<string, unknown>
+  // 优先从已知的文本字段提取
+  if (typeof obj.text === 'string' && obj.text.trim()) return obj.text
+  if (typeof obj.delta === 'string' && obj.delta.trim()) return obj.delta
+  if (typeof obj.content === 'string' && obj.content.trim()) return obj.content
+  // content 可能是数组 [{type:'text', text:'...'}]
+  if (Array.isArray(obj.content)) {
+    const parts = obj.content.map((item: unknown) => {
+      if (typeof item === 'string') return item
+      if (item && typeof item === 'object' && 'text' in item) return (item as { text?: string }).text
+      return null
+    }).filter(Boolean).join('')
+    if (parts) return parts
+  }
+  // 递归搜索所有子字段
+  for (const key of Object.keys(obj)) {
+    const found = extractTextFromObject(obj[key])
+    if (found) return found
+  }
+  return null
+}
+
 /** 流式上传前预审（SSE），逐 chunk 回调文本 */
 export async function preUploadAiReviewStream(
   body: { title: string; content: string },
@@ -353,8 +383,15 @@ export async function preUploadAiReviewStream(
             onError(event.message || '未知错误')
             return
           }
-          // 提取文本：delta / text / content 字段
-          const delta = event.delta ?? event.text ?? event.content ?? ''
+          // 提取文本：delta / text / content / output 字段
+          // 兼容多种上游格式：OpenAI style (delta) 和 response object style (output)
+          let delta = event.delta ?? event.text ?? event.content ?? ''
+          if (!delta && event.output) {
+            // output 可能是字符串或嵌套对象
+            delta = typeof event.output === 'string'
+              ? event.output
+              : extractTextFromObject(event.output) ?? ''
+          }
           if (delta && typeof delta === 'string') {
             onChunk(delta)
           }
