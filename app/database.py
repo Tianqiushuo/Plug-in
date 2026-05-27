@@ -1,9 +1,12 @@
+import logging
 from collections.abc import Generator
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, exc
 from sqlalchemy.orm import Session, sessionmaker, DeclarativeBase
 
 from app.config import get_settings
+
+logger = logging.getLogger(__name__)
 
 
 class Base(DeclarativeBase):
@@ -16,7 +19,7 @@ def _engine():
         pool_pre_ping=True,
         pool_size=15,
         max_overflow=20,
-        pool_recycle=3600,
+        pool_recycle=600,
     )
 
 
@@ -29,4 +32,8 @@ def get_db() -> Generator[Session, None, None]:
     try:
         yield db
     finally:
-        db.close()
+        try:
+            db.close()
+        except exc.SQLAlchemyError as e:
+            # 连接已过期/断开时 close() 会触发回滚异常，忽略即可。
+            logger.warning("db.close() failed (stale connection): %s", e)
