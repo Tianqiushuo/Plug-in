@@ -1,9 +1,7 @@
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
-import threading
 from datetime import datetime, timezone
 from typing import Annotated, Any
 
@@ -17,11 +15,10 @@ from fastapi import (
     UploadFile,
     status,
 )
+from fastapi.responses import StreamingResponse
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session, joinedload
-
-import hashlib
 
 from app.api.deps import get_current_user, require_reviewer
 from app.api.pagination import DEFAULT_PAGE_SIZE, PageSize
@@ -57,13 +54,6 @@ from app.util.datetime_fmt import excerpt_text, split_date_time_utc
 router = APIRouter(prefix="/articles", tags=["articles"])
 
 _log = logging.getLogger(__name__)
-
-# pre-upload AI 预审结果缓存（进程级内存，key 为 title+content hash）
-_pre_review_cache: dict[str, dict] = {}
-
-
-def _make_pre_review_key(title: str, content: str) -> str:
-    return hashlib.sha256(f"pre:{title}:{len(content)}".encode()).hexdigest()[:16]
 
 
 def _author_label(user: User | None) -> str:
@@ -180,6 +170,34 @@ def article_stats(
     return compute_article_stats(db, current)
 
 
+@router.post("/pre-upload-ai-review-stream")
+def pre_upload_ai_review_stream(
+    body: PreUploadAiReviewBody,
+    _: User = Depends(get_current_user),
+) -> StreamingResponse:
+    """流式 AI 预审（SSE），逐字转发上游 cowork-sundray 响应。"""
+    title = body.title.strip()
+    content = body.content
+    if not title:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="标题不能为空")
+    if not (content or "").strip():
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="正文不能为空")
+
+    def event_generator():
+        from app.services.ai_pre_review_client import request_ai_pre_review_stream
+        yield from request_ai_pre_review_stream(title=title, body_md=content)
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
 @router.post(
     "/pre-upload-ai-review",
     response_model=AiPreReviewFields,
@@ -189,11 +207,9 @@ def pre_upload_ai_review(
     body: PreUploadAiReviewBody,
     _: User = Depends(get_current_user),
 ) -> AiPreReviewFields:
-    """根据标题与 Markdown 正文生成 AI 预审意见（异步，不写库）。
+    """根据标题与 Markdown 正文生成 AI 预审意见（同步，兼容旧前端）。"""
+    from app.services.ai_pre_review_client import AiPreReviewError, request_ai_pre_review
 
-    首次调用立即返回 processing，AI 预审在独立线程执行。
-    再次调用同一内容时，如果已完成，直接返回缓存结果。
-    """
     title = body.title.strip()
     content = body.content
     if not title:
@@ -201,53 +217,21 @@ def pre_upload_ai_review(
     if not (content or "").strip():
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="正文不能为空")
 
-    key = _make_pre_review_key(title, content)
-    # 如果缓存中已有结果，直接返回
-    if key in _pre_review_cache:
-        r = _pre_review_cache[key]
-        return AiPreReviewFields(
-            ai_pre_review=r["review"],
-            ai_pre_review_status=r["status"],
-            ai_pre_review_error=r["error"],
-            ai_pre_review_at=r["at"],
-        )
-    # 首次调用：启动独立线程 + 立即返回 processing
-    t = threading.Thread(target=_run_pre_upload_ai_review, args=(key, title, content), daemon=True)
-    t.start()
-    return AiPreReviewFields(
-        ai_pre_review="",
-        ai_pre_review_status="processing",
-        ai_pre_review_error=None,
-        ai_pre_review_at=datetime.now(timezone.utc),
-    )
-
-
-def _run_pre_upload_ai_review(key: str, title: str, content: str) -> None:
-    """后台任务：执行 AI 预审并缓存结果。"""
-    from app.services.ai_pre_review_client import AiPreReviewError, request_ai_pre_review
-
     try:
         review_text, review_at = request_ai_pre_review(title=title, body_md=content)
-        _pre_review_cache[key] = {
-            "status": "ready",
-            "review": review_text,
-            "at": review_at,
-            "error": None,
-        }
+        return AiPreReviewFields(
+            ai_pre_review=review_text,
+            ai_pre_review_status="ready",
+            ai_pre_review_error=None,
+            ai_pre_review_at=review_at,
+        )
     except AiPreReviewError as e:
-        _pre_review_cache[key] = {
-            "status": "failed",
-            "review": "",
-            "at": datetime.now(timezone.utc),
-            "error": e.message,
-        }
-    except Exception as e:
-        _pre_review_cache[key] = {
-            "status": "failed",
-            "review": "",
-            "at": datetime.now(timezone.utc),
-            "error": str(e),
-        }
+        return AiPreReviewFields(
+            ai_pre_review="",
+            ai_pre_review_status="failed",
+            ai_pre_review_error=e.message,
+            ai_pre_review_at=datetime.now(timezone.utc),
+        )
 
 
 @router.get("", response_model=ArticleListResponse, response_model_by_alias=True)

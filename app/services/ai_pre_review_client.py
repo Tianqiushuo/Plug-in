@@ -7,7 +7,7 @@ import hmac
 import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Generator
 
 import httpx
 
@@ -278,6 +278,38 @@ def _create_session(client: httpx.Client, cfg: _AiPreReviewCfg) -> int:
     if not isinstance(payload, dict) or not payload.get("id"):
         raise AiPreReviewError("创建会话成功但响应缺少 session id")
     return int(payload["id"])
+
+
+def request_ai_pre_review_stream(*, title: str, body_md: str) -> Generator[str, None, None]:
+    """流式请求 AI 预审，逐 chunk yield SSE 事件。
+
+    直接转发上游 cowork-sundray 的 SSE 响应，前端需解析 data: 行提取文本。
+    """
+    cfg = _load_cfg()
+    prompt = _build_prompt(cfg, title=title, body_md=body_md)
+    timeout = httpx.Timeout(120.0, connect=8.0)
+
+    with httpx.Client(timeout=timeout) as client:
+        session_id = _create_session(client, cfg)
+        url = f"{cfg.base_url}/api/v1/user/chat"
+        req_body = {
+            "workspace_id": cfg.workspace_id,
+            "session_id": session_id,
+            "input": [{
+                "role": "user",
+                "type": "message",
+                "content": [{"type": "text", "text": prompt, "status": "created"}],
+            }],
+            "stream": True,
+        }
+        with client.stream("POST", url, headers=_headers(cfg), json=req_body) as res:
+            if res.status_code >= 400:
+                error_text = res.read().decode("utf-8", errors="replace")[:300]
+                yield f"event: error\ndata: {json.dumps({'message': f'HTTP {res.status_code}: {error_text}'})}\n\n"
+                return
+
+            for chunk in res.iter_text():
+                yield chunk
 
 
 def request_ai_pre_review(*, title: str, body_md: str) -> tuple[str, datetime]:
