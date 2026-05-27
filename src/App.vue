@@ -103,6 +103,7 @@
               :author-label="currentUserId"
               :submitting="writerSubmitting"
               :confirming-upload="writerUploadConfirming"
+              :user-role="userRole"
               @back="goToContentLibrary"
               @refresh="refreshWriterArticleDetail"
               @submit="submitWriterArticle"

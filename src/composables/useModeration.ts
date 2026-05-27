@@ -975,11 +975,16 @@ export function useModeration() {
         title: d.title.trim() || d.fileName.replace(/\.md$/i, ''),
         content: d.content,
       })
-      d.aiPreReview = res.aiPreReview ?? ''
-      const st = res.aiPreReviewStatus
-      d.aiPreReviewStatus = st === 'failed' ? 'failed' : 'ready'
-      d.aiPreReviewError = res.aiPreReviewError ?? null
-      d.aiPreReviewAt = res.aiPreReviewAt ?? null
+      if (res.aiPreReviewStatus === 'processing') {
+        // 异步模式：自动轮询直到结果
+        await pollForPreUploadResult(d)
+      } else {
+        // 同步模式（兼容旧后端）
+        d.aiPreReview = res.aiPreReview ?? ''
+        d.aiPreReviewStatus = res.aiPreReviewStatus === 'failed' ? 'failed' : 'ready'
+        d.aiPreReviewError = res.aiPreReviewError ?? null
+        d.aiPreReviewAt = res.aiPreReviewAt ?? null
+      }
     } catch (e: unknown) {
       d.aiPreReviewStatus = 'failed'
       if (e instanceof ModApiError) {
@@ -991,6 +996,27 @@ export function useModeration() {
         d.aiPreReviewError = '预审请求失败'
       }
     }
+  }
+
+  const pollForPreUploadResult = async (d: WriterUploadDraft, maxAttempts = 30, intervalMs = 3000) => {
+    for (let i = 0; i < maxAttempts; i++) {
+      await new Promise(r => setTimeout(r, intervalMs))
+      try {
+        const res = await preUploadAiReview({
+          title: d.title.trim() || d.fileName.replace(/\.md$/i, ''),
+          content: d.content,
+        })
+        if (res.aiPreReviewStatus !== 'processing') {
+          d.aiPreReview = res.aiPreReview ?? ''
+          d.aiPreReviewStatus = res.aiPreReviewStatus === 'failed' ? 'failed' : 'ready'
+          d.aiPreReviewError = res.aiPreReviewError ?? null
+          d.aiPreReviewAt = res.aiPreReviewAt ?? null
+          return
+        }
+      } catch { /* 继续轮询 */ }
+    }
+    d.aiPreReviewStatus = 'failed'
+    d.aiPreReviewError = 'AI 预审超时，请刷新重试'
   }
 
   const handleFileChange: UploadProps['onChange'] = (file) => {
@@ -1097,7 +1123,7 @@ export function useModeration() {
     }
   }
 
-  const goToWriterArticleDetail = async (doc: ContentLibraryDoc) => {
+  const goToArticleDetail = async (doc: ContentLibraryDoc) => {
     try {
       const detail = await getArticle(doc.id)
       writerUploadDraft.value = null
@@ -1110,11 +1136,7 @@ export function useModeration() {
   }
 
   const openDocumentFromLibrary = async (doc: ContentLibraryDoc) => {
-    if (userRole.value === 'writer') {
-      await goToWriterArticleDetail(doc)
-    } else {
-      await viewDocument(doc)
-    }
+    await goToArticleDetail(doc)
   }
 
   const refreshWriterArticleDetail = async () => {

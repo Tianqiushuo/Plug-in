@@ -61,7 +61,7 @@
               （暂无 AI 预审内容）
             </div>
           </div>
-          <div class="writer-upload-confirm-wrap">
+          <div v-if="userRole !== 'reviewer'" class="writer-upload-confirm-wrap">
             <el-button
               type="primary"
               size="large"
@@ -171,14 +171,14 @@
       <div class="writer-detail-actions">
         <el-button @click="emit('refresh')">刷新</el-button>
         <el-button
-          v-if="editable"
+          v-if="userRole !== 'reviewer' && editable"
           type="primary"
           :loading="submitting"
           @click="onSubmit"
         >
           保存并提交审核
         </el-button>
-        <p v-else class="writer-readonly-hint">已通过审核的稿件暂不可在此修改正文；如需修改请联系审核员。</p>
+        <p v-else-if="userRole !== 'reviewer'" class="writer-readonly-hint">已通过审核的稿件暂不可在此修改正文；如需修改请联系审核员。</p>
       </div>
     </div>
   </div>
@@ -195,6 +195,7 @@ const props = defineProps<{
   authorLabel: string
   submitting?: boolean
   confirmingUpload?: boolean
+  userRole?: 'reviewer' | 'writer'
 }>()
 
 const emit = defineEmits<{
