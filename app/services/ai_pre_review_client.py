@@ -281,17 +281,17 @@ def _create_session(client: httpx.Client, cfg: _AiPreReviewCfg) -> int:
 
 
 def request_ai_pre_review_stream(*, title: str, body_md: str) -> Generator[str, None, None]:
-    """流式请求 AI 预审。
+    """流式请求 AI 预审，使用 httpx.stream + iter_lines 逐行解析 SSE。
 
-    关键：使用 res.text 阻塞等待完整响应（与同步端点相同的行为），
-    然后逐行解析 SSE 事件，提取文本 delta yield 给前端。
-    这样确保完整接收到所有 SSE 事件，避免流式读取不完整的问题。
+    使用 client.stream() 保持连接打开，iter_lines() 按行读取。
+    不用 context manager 避免 yield from 时连接提前关闭。
     """
     cfg = _load_cfg()
     prompt = _build_prompt(cfg, title=title, body_md=body_md)
     timeout = httpx.Timeout(120.0, connect=8.0)
 
-    with httpx.Client(timeout=timeout) as client:
+    client = httpx.Client(timeout=timeout)
+    try:
         session_id = _create_session(client, cfg)
         url = f"{cfg.base_url}/api/v1/user/chat"
         req_body = {
@@ -304,32 +304,40 @@ def request_ai_pre_review_stream(*, title: str, body_md: str) -> Generator[str, 
             }],
             "stream": True,
         }
-        res = client.post(url, headers=_headers(cfg), json=req_body)
-        if res.status_code >= 400:
-            error_text = (res.text or "").strip()[:300]
-            yield f"event: error\ndata: {json.dumps({'message': f'HTTP {res.status_code}: {error_text}'})}\n\n"
-            return
+        res = client.send(
+            client.build_request("POST", url, headers=_headers(cfg), json=req_body),
+            stream=True,
+        )
+        try:
+            if res.status_code >= 400:
+                error_text = res.read().decode("utf-8", errors="replace")[:300]
+                yield f"data: {json.dumps({'error': f'HTTP {res.status_code}: {error_text}'})}\n\n"
+                return
 
-        # 完整响应已接收，逐行解析 SSE 事件
-        for line in res.text.splitlines():
-            line = line.strip()
-            if not line or line.startswith(":"):
-                continue  # 跳过空行和心跳
-            if not line.startswith("data:"):
-                continue
-            data = line[5:].strip()
-            if not data or data == "[DONE]":
-                continue
-            try:
-                event = json.loads(data)
-            except json.JSONDecodeError:
-                yield f"data: {json.dumps({'delta': data})}\n\n"
-                continue
+            # iter_lines() 按行读取 SSE 响应
+            for line in res.iter_lines():
+                line = line.strip()
+                if not line or line.startswith(":"):
+                    continue  # 跳过空行和心跳
+                if not line.startswith("data:"):
+                    continue
+                data = line[5:].strip()
+                if not data or data == "[DONE]":
+                    continue
+                try:
+                    event = json.loads(data)
+                except json.JSONDecodeError:
+                    yield f"data: {json.dumps({'delta': data})}\n\n"
+                    continue
 
-            evt_type = str(event.get("type") or "").lower()
-            delta = _extract_delta(event, evt_type)
-            if delta:
-                yield f"data: {json.dumps({'delta': delta})}\n\n"
+                evt_type = str(event.get("type") or "").lower()
+                delta = _extract_delta(event, evt_type)
+                if delta:
+                    yield f"data: {json.dumps({'delta': delta})}\n\n"
+        finally:
+            res.close()
+    finally:
+        client.close()
 
 
 def _extract_delta(event: dict, evt_type: str) -> str | None:
