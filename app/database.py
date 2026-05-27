@@ -14,6 +14,9 @@ def _engine():
     return create_engine(
         get_settings().database_url,
         pool_pre_ping=True,
+        pool_size=15,
+        max_overflow=20,
+        pool_recycle=3600,
     )
 
 
