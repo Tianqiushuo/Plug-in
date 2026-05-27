@@ -281,9 +281,11 @@ def _create_session(client: httpx.Client, cfg: _AiPreReviewCfg) -> int:
 
 
 def request_ai_pre_review_stream(*, title: str, body_md: str) -> Generator[str, None, None]:
-    """流式请求 AI 预审，逐 chunk yield SSE 事件。
+    """流式请求 AI 预审。
 
-    直接转发上游 cowork-sundray 的 SSE 响应，前端需解析 data: 行提取文本。
+    关键：使用 res.text 阻塞等待完整响应（与同步端点相同的行为），
+    然后逐行解析 SSE 事件，提取文本 delta yield 给前端。
+    这样确保完整接收到所有 SSE 事件，避免流式读取不完整的问题。
     """
     cfg = _load_cfg()
     prompt = _build_prompt(cfg, title=title, body_md=body_md)
@@ -302,14 +304,59 @@ def request_ai_pre_review_stream(*, title: str, body_md: str) -> Generator[str, 
             }],
             "stream": True,
         }
-        with client.stream("POST", url, headers=_headers(cfg), json=req_body) as res:
-            if res.status_code >= 400:
-                error_text = res.read().decode("utf-8", errors="replace")[:300]
-                yield f"event: error\ndata: {json.dumps({'message': f'HTTP {res.status_code}: {error_text}'})}\n\n"
-                return
+        res = client.post(url, headers=_headers(cfg), json=req_body)
+        if res.status_code >= 400:
+            error_text = (res.text or "").strip()[:300]
+            yield f"event: error\ndata: {json.dumps({'message': f'HTTP {res.status_code}: {error_text}'})}\n\n"
+            return
 
-            for chunk in res.iter_text():
-                yield chunk
+        # 完整响应已接收，逐行解析 SSE 事件
+        for line in res.text.splitlines():
+            line = line.strip()
+            if not line or line.startswith(":"):
+                continue  # 跳过空行和心跳
+            if not line.startswith("data:"):
+                continue
+            data = line[5:].strip()
+            if not data or data == "[DONE]":
+                continue
+            try:
+                event = json.loads(data)
+            except json.JSONDecodeError:
+                yield f"data: {json.dumps({'delta': data})}\n\n"
+                continue
+
+            evt_type = str(event.get("type") or "").lower()
+            delta = _extract_delta(event, evt_type)
+            if delta:
+                yield f"data: {json.dumps({'delta': delta})}\n\n"
+
+
+def _extract_delta(event: dict, evt_type: str) -> str | None:
+    """从 SSE 事件中提取文本 delta。"""
+    # 1. delta 字段（OpenAI 兼容格式）
+    if "delta" in evt_type or evt_type.endswith(".delta"):
+        d = event.get("delta")
+        if isinstance(d, str) and d.strip() and (not _is_thinking_type(evt_type)):
+            return d
+    # 2. text 字段
+    text = event.get("text")
+    if isinstance(text, str) and text.strip() and (not _is_thinking_type(evt_type)):
+        return text
+    # 3. content 字段
+    content = event.get("content")
+    if isinstance(content, str) and content.strip() and (not _is_thinking_type(evt_type)):
+        return content
+    # 4. output 字段
+    output = event.get("output")
+    if isinstance(output, str) and output.strip():
+        return output
+    # 5. 递归提取嵌套对象中的文本
+    hits: list[str] = []
+    _extract_texts(event, hits)
+    if hits:
+        return "".join(hits)
+    return None
 
 
 def request_ai_pre_review(*, title: str, body_md: str) -> tuple[str, datetime]:
