@@ -1,13 +1,14 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
+import threading
 from datetime import datetime, timezone
 from typing import Annotated, Any
 
 from fastapi import (
     APIRouter,
-    BackgroundTasks,
     Depends,
     File,
     Form,
@@ -184,15 +185,14 @@ def article_stats(
     response_model=AiPreReviewFields,
     response_model_by_alias=True,
 )
-async def pre_upload_ai_review(
+def pre_upload_ai_review(
     body: PreUploadAiReviewBody,
-    background_tasks: BackgroundTasks,
     _: User = Depends(get_current_user),
 ) -> AiPreReviewFields:
     """根据标题与 Markdown 正文生成 AI 预审意见（异步，不写库）。
 
-    首次调用立即返回 processing，AI 预审在后台执行。
-    再次调用同一内容时，如果后台已完成，直接返回缓存结果。
+    首次调用立即返回 processing，AI 预审在独立线程执行。
+    再次调用同一内容时，如果已完成，直接返回缓存结果。
     """
     title = body.title.strip()
     content = body.content
@@ -211,8 +211,9 @@ async def pre_upload_ai_review(
             ai_pre_review_error=r["error"],
             ai_pre_review_at=r["at"],
         )
-    # 首次调用：触发后台任务 + 立即返回 processing
-    background_tasks.add_task(_run_pre_upload_ai_review, key, title, content)
+    # 首次调用：启动独立线程 + 立即返回 processing
+    t = threading.Thread(target=_run_pre_upload_ai_review, args=(key, title, content), daemon=True)
+    t.start()
     return AiPreReviewFields(
         ai_pre_review="",
         ai_pre_review_status="processing",
