@@ -31,6 +31,7 @@ import {
   registerAccount,
   listPublishBundles,
   preUploadAiReview,
+  preUploadAiReviewStream,
   updateArticle as apiUpdateArticle,
   listPlatformAccounts,
   type PublishBundleItem as ApiPublishBundleItem,
@@ -970,53 +971,33 @@ export function useModeration() {
     if (!d) return
     d.aiPreReviewStatus = 'processing'
     d.aiPreReviewError = null
-    try {
-      const res = await preUploadAiReview({
-        title: d.title.trim() || d.fileName.replace(/\.md$/i, ''),
-        content: d.content,
-      })
-      if (res.aiPreReviewStatus === 'processing') {
-        // 异步模式：自动轮询直到结果
-        await pollForPreUploadResult(d)
-      } else {
-        // 同步模式（兼容旧后端）
-        d.aiPreReview = res.aiPreReview ?? ''
-        d.aiPreReviewStatus = res.aiPreReviewStatus === 'failed' ? 'failed' : 'ready'
-        d.aiPreReviewError = res.aiPreReviewError ?? null
-        d.aiPreReviewAt = res.aiPreReviewAt ?? null
-      }
-    } catch (e: unknown) {
-      d.aiPreReviewStatus = 'failed'
-      if (e instanceof ModApiError) {
-        d.aiPreReviewError =
-          e.status === 405
-            ? `${e.message}（常见原因：后端未重启、请求未到达 FastAPI、或静态托管拦截了 POST /api）`
-            : e.message
-      } else {
-        d.aiPreReviewError = '预审请求失败'
-      }
-    }
-  }
+    d.aiPreReview = ''  // 清空，开始流式接收
 
-  const pollForPreUploadResult = async (d: WriterUploadDraft, maxAttempts = 30, intervalMs = 3000) => {
-    for (let i = 0; i < maxAttempts; i++) {
-      await new Promise(r => setTimeout(r, intervalMs))
-      try {
-        const res = await preUploadAiReview({
+    try {
+      await preUploadAiReviewStream(
+        {
           title: d.title.trim() || d.fileName.replace(/\.md$/i, ''),
           content: d.content,
-        })
-        if (res.aiPreReviewStatus !== 'processing') {
-          d.aiPreReview = res.aiPreReview ?? ''
-          d.aiPreReviewStatus = res.aiPreReviewStatus === 'failed' ? 'failed' : 'ready'
-          d.aiPreReviewError = res.aiPreReviewError ?? null
-          d.aiPreReviewAt = res.aiPreReviewAt ?? null
-          return
-        }
-      } catch { /* 继续轮询 */ }
+        },
+        // onChunk: 逐字追加
+        (text: string) => {
+          d.aiPreReview += text
+        },
+        // onError
+        (message: string) => {
+          d.aiPreReviewStatus = 'failed'
+          d.aiPreReviewError = message
+        },
+        // onDone
+        () => {
+          d.aiPreReviewStatus = 'ready'
+          d.aiPreReviewAt = new Date().toISOString()
+        },
+      )
+    } catch (e: unknown) {
+      d.aiPreReviewStatus = 'failed'
+      d.aiPreReviewError = e instanceof ModApiError ? e.message : '预审请求失败'
     }
-    d.aiPreReviewStatus = 'failed'
-    d.aiPreReviewError = 'AI 预审超时，请刷新重试'
   }
 
   const handleFileChange: UploadProps['onChange'] = (file) => {

@@ -37,10 +37,16 @@
           <label class="content-split-label-ai">AI 预审意见</label>
           <div class="markdown-preview-wrap writer-ai-scroll">
             <div
-              v-if="uploadDraft.aiPreReviewStatus === 'processing'"
+              v-if="uploadDraft.aiPreReviewStatus === 'processing' && !uploadDraft.aiPreReview"
               class="markdown-preview markdown-preview--ai markdown-preview--empty content-textarea-like content-textarea-like--ai writer-ai-placeholder"
             >
               AI 预审处理中，请稍候或点击「刷新」重试。
+            </div>
+            <div
+              v-else-if="uploadDraft.aiPreReviewStatus === 'processing'"
+              class="markdown-preview markdown-preview--ai content-textarea-like content-textarea-like--ai writer-ai-streaming"
+            >
+              <pre class="ai-streaming-text">{{ uploadDraft.aiPreReview }}<span class="ai-cursor">▊</span></pre>
             </div>
             <div
               v-else-if="uploadDraft.aiPreReviewError?.trim()"
@@ -337,6 +343,36 @@ function onSubmit() {
 
 .writer-ai-placeholder {
   font-style: normal;
+}
+
+.writer-ai-streaming {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ai-streaming-text {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+  white-space: pre-wrap;
+  overflow: visible;
+}
+
+.ai-cursor {
+  display: inline;
+  animation: ai-cursor-blink 0.8s step-end infinite;
+  color: #7c3aed;
+  font-weight: bold;
+}
+
+@keyframes ai-cursor-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
 }
 
 .writer-ai-error {

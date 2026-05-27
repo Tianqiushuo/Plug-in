@@ -293,6 +293,83 @@ export async function preUploadAiReview(body: {
   })
 }
 
+/** 流式上传前预审（SSE），逐 chunk 回调文本 */
+export async function preUploadAiReviewStream(
+  body: { title: string; content: string },
+  onChunk: (text: string) => void,
+  onError: (message: string) => void,
+  onDone: () => void,
+): Promise<void> {
+  const token = getToken()
+  const res = await fetch(`${apiBase()}/articles/pre-upload-ai-review-stream`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`,
+    },
+    body: JSON.stringify(body),
+  })
+
+  if (!res.ok) {
+    // 尝试读取错误响应
+    let msg = `HTTP ${res.status}`
+    try {
+      const errData = await res.json()
+      if (errData?.detail) msg = typeof errData.detail === 'string' ? errData.detail : msg
+    } catch { /* ignore */ }
+    onError(msg)
+    return
+  }
+
+  const reader = res.body?.getReader()
+  if (!reader) {
+    onError('浏览器不支持流式响应')
+    return
+  }
+
+  const decoder = new TextDecoder()
+  let buffer = ''
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+
+      buffer += decoder.decode(value, { stream: true })
+      const lines = buffer.split('\n')
+      buffer = lines.pop() || ''  // 保留不完整的最后一行
+
+      for (const line of lines) {
+        const trimmed = line.trim()
+        if (!trimmed || !trimmed.startsWith('data:')) continue
+
+        const data = trimmed.slice(5).trim()
+        if (!data || data === '[DONE]') continue
+
+        try {
+          const event = JSON.parse(data)
+          // 错误事件
+          if (event.type === 'error' || event.message) {
+            onError(event.message || '未知错误')
+            return
+          }
+          // 提取文本：delta / text / content 字段
+          const delta = event.delta ?? event.text ?? event.content ?? ''
+          if (delta && typeof delta === 'string') {
+            onChunk(delta)
+          }
+        } catch {
+          // 非 JSON，可能是纯文本 delta
+          if (data) onChunk(data)
+        }
+      }
+    }
+  } finally {
+    reader.releaseLock()
+  }
+  onDone()
+}
+
 export async function createArticleMd(file: File, title?: string): Promise<{ id: number; displayNumber: number }> {
   const fd = new FormData()
   fd.append('file', file)
