@@ -205,10 +205,16 @@ def pre_upload_ai_review_stream(
 )
 def pre_upload_ai_review(
     body: PreUploadAiReviewBody,
+    db: Session = Depends(get_db),
     _: User = Depends(get_current_user),
 ) -> AiPreReviewFields:
-    """根据标题与 Markdown 正文生成 AI 预审意见（同步，兼容旧前端）。"""
+    """根据标题与 Markdown 正文生成 AI 预审意见（同步，兼容旧前端）。
+
+    关键：先释放 DB 连接再调用 AI，避免长时间占用连接池。
+    """
     from app.services.ai_pre_review_client import AiPreReviewError, request_ai_pre_review
+
+    db.close()  # 释放 DB 连接，后续 AI 调用不占用连接池
 
     title = body.title.strip()
     content = body.content
