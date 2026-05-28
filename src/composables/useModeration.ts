@@ -823,18 +823,34 @@ export function useModeration() {
     const a = detailArticle.value
     if (!a) return
     reviewRefreshingAi.value = true
+    // 先清空，准备流式接收
+    a.aiPreReview = ''
+    a.aiPreReviewStatus = 'processing'
+    a.aiPreReviewError = null
+
     try {
-      await apiUpdateArticle(a.id, {
-        title: a.title,
-        content: a.content,
-        regenerateAiPreReview: true,
-      })
-      ElMessage.success('已重新生成预审意见')
-      // 重新加载稿件详情
-      const detail = await getArticle(a.id)
-      detailArticle.value = detailToArticle(detail)
+      await preUploadAiReviewStream(
+        { title: a.title, content: a.content },
+        // onChunk: 逐字追加
+        (text: string) => {
+          a.aiPreReview += text
+        },
+        // onError
+        (message: string) => {
+          a.aiPreReviewStatus = 'failed'
+          a.aiPreReviewError = message
+        },
+        // onDone
+        () => {
+          a.aiPreReviewStatus = 'ready'
+          a.aiPreReviewAt = new Date().toISOString()
+          ElMessage.success('预审意见已刷新')
+        },
+      )
     } catch (e: unknown) {
-      ElMessage.error(e instanceof ModApiError ? e.message : '刷新预审失败')
+      a.aiPreReviewStatus = 'failed'
+      a.aiPreReviewError = e instanceof ModApiError ? e.message : '刷新预审失败'
+      ElMessage.error('刷新预审失败：' + (a.aiPreReviewError || '未知错误'))
     } finally {
       reviewRefreshingAi.value = false
     }
