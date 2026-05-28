@@ -339,6 +339,8 @@ const {
   openUploadDialog,
   handleFileChange,
   submitUpload,
+  refreshReviewAiPreReview,
+  reviewRefreshingAi,
 } = useModeration()
 
 const notificationsDrawerVisible = ref(false)
