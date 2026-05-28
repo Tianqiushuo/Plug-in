@@ -235,6 +235,14 @@ export function toViteConfig(cfg: FrontendConfig): ViteAdaptation {
         target: apiTarget,
         changeOrigin: true,
         rewrite: (p: string) => p.replace(/^\/api/, ''),
+        configure: (proxy, _req) => {
+          proxy.on('proxyRes', (proxyRes) => {
+            // 禁用 SSE 流式响应的缓冲
+            if (proxyRes.headers['content-type']?.includes('text/event-stream')) {
+              proxyRes.headers['X-Accel-Buffering'] = 'no';
+            }
+          });
+        },
       },
       '/synccaster-agent': {
         target: agentTarget,

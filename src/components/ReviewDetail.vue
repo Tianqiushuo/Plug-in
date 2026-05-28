@@ -250,13 +250,17 @@ const emit = defineEmits<{
   word-break: break-word;
   line-height: 1.6;
   margin: 0;
-  color: #4b286d;
+  color: #1e293b;
+  background: #f8fafc;
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
 }
 
 .ai-cursor {
   display: inline-block;
   animation: ai-cursor-blink 0.8s step-end infinite;
-  color: #7c3aed;
+  color: #3b82f6;
   font-weight: bold;
 }
 
