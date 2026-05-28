@@ -89,11 +89,13 @@
               :platform-options="platformOptions"
               :publish-bundles="publishBundles"
               :selected-bundle-id="selectedBundleId"
+              :refreshing-ai="reviewRefreshingAi"
               @back="goToWorkbench"
               @update:selected-platforms="selectedPlatforms = $event"
               @apply-bundle="applyBundlePlatforms"
               @approve="approveArticle"
               @reject="rejectArticle"
+              @refresh-ai-review="refreshReviewAiPreReview"
             />
 
             <WriterArticleDetail

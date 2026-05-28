@@ -816,6 +816,30 @@ export function useModeration() {
     void refreshWorkbenchList()
   }
 
+  // 审核端 AI 预审刷新
+  const reviewRefreshingAi = ref(false)
+
+  const refreshReviewAiPreReview = async () => {
+    const a = detailArticle.value
+    if (!a) return
+    reviewRefreshingAi.value = true
+    try {
+      await apiUpdateArticle(a.id, {
+        title: a.title,
+        content: a.content,
+        regenerateAiPreReview: true,
+      })
+      ElMessage.success('已重新生成预审意见')
+      // 重新加载稿件详情
+      const detail = await getArticle(a.id)
+      detailArticle.value = detailToArticle(detail)
+    } catch (e: unknown) {
+      ElMessage.error(e instanceof ModApiError ? e.message : '刷新预审失败')
+    } finally {
+      reviewRefreshingAi.value = false
+    }
+  }
+
   const goToDashboard = () => {
     detailArticle.value = null
     writerArticleDetail.value = null
@@ -1271,6 +1295,8 @@ export function useModeration() {
     publishBundles,
     selectedBundleId,
     applyBundlePlatforms,
+    reviewRefreshingAi,
+    refreshReviewAiPreReview,
     pendingArticles,
     approvedArticles,
     rejectedArticles,

@@ -61,7 +61,18 @@
           </div>
         </div>
         <div class="content-split-col">
-          <label class="content-split-label-ai">AI 预审意见</label>
+          <label class="content-split-label-ai">
+            AI 预审意见
+            <button
+              v-if="userRole === 'reviewer'"
+              type="button"
+              class="refresh-ai-btn"
+              :disabled="refreshingAi"
+              @click="emit('refresh-ai-review')"
+            >
+              {{ refreshingAi ? '生成中…' : '刷新预审' }}
+            </button>
+          </label>
           <div class="markdown-preview-wrap">
             <div
               v-if="article.aiPreReview?.trim()"
@@ -100,8 +111,10 @@ const props = withDefaults(
     selectedBundleId: number | null
     /** 为 true 时表示由 SyncCaster 扩展托管，可真实发布 */
     extensionPublish?: boolean
+    /** AI 预审刷新加载状态 */
+    refreshingAi?: boolean
   }>(),
-  { extensionPublish: false, publishBundles: () => [], selectedBundleId: null }
+  { extensionPublish: false, publishBundles: () => [], selectedBundleId: null, refreshingAi: false }
 )
 
 const md = new MarkdownIt({
@@ -127,12 +140,43 @@ const emit = defineEmits<{
   back: []
   approve: []
   reject: []
+  'refresh-ai-review': []
   'update:selectedPlatforms': [v: string[]]
   'apply-bundle': [bundleId: number | null]
 }>()
 </script>
 
 <style scoped>
+.content-split-label-ai {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.refresh-ai-btn {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #6b7280;
+  cursor: pointer;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+
+.refresh-ai-btn:hover:not(:disabled) {
+  background: #f3f4f6;
+  color: #1f2937;
+  border-color: #9ca3af;
+}
+
+.refresh-ai-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .platform-hint {
   margin-top: 8px;
   font-size: 12px;
