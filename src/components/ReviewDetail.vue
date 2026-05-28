@@ -75,7 +75,26 @@
           </label>
           <div class="markdown-preview-wrap">
             <div
-              v-if="article.aiPreReview?.trim()"
+              v-if="article.aiPreReviewStatus === 'processing' && !article.aiPreReview"
+              class="markdown-preview markdown-preview--ai markdown-preview--empty content-textarea-like content-textarea-like--ai reviewer-ai-placeholder"
+            >
+              AI 预审处理中，请稍候。
+            </div>
+            <div
+              v-else-if="article.aiPreReviewStatus === 'processing'"
+              class="markdown-preview markdown-preview--ai content-textarea-like content-textarea-like--ai reviewer-ai-streaming"
+            >
+              <pre class="ai-streaming-text">{{ article.aiPreReview }}<span class="ai-cursor">▊</span></pre>
+            </div>
+            <div
+              v-else-if="article.aiPreReviewError?.trim()"
+              class="markdown-preview markdown-preview--ai markdown-preview--empty content-textarea-like content-textarea-like--ai reviewer-ai-placeholder"
+            >
+              <strong>预审失败</strong>
+              <p class="reviewer-ai-error">{{ article.aiPreReviewError }}</p>
+            </div>
+            <div
+              v-else-if="article.aiPreReview?.trim()"
               class="markdown-preview markdown-preview--ai content-textarea-like content-textarea-like--ai"
               v-html="renderedAiHtml"
             />
@@ -221,6 +240,42 @@ const emit = defineEmits<{
 .markdown-preview--ai.markdown-preview--empty {
   color: #7c3a9e;
   opacity: 0.85;
+}
+
+/* 审核端 AI 流式输出样式 */
+.reviewer-ai-streaming :deep(pre.ai-streaming-text) {
+  font-family: ui-monospace, 'Cascadia Code', 'SF Mono', Consolas, monospace;
+  font-size: 13px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.6;
+  margin: 0;
+  color: #4b286d;
+}
+
+.ai-cursor {
+  display: inline-block;
+  animation: ai-cursor-blink 0.8s step-end infinite;
+  color: #7c3aed;
+  font-weight: bold;
+}
+
+@keyframes ai-cursor-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+.reviewer-ai-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.reviewer-ai-error {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #dc2626;
+  line-height: 1.5;
 }
 
 /* AI 栏 Markdown：与紫色主题协调 */
