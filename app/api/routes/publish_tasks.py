@@ -47,6 +47,7 @@ class JobReportResultItem(BaseModel):
 
 class JobReportPayload(BaseModel):
     jobId: str
+    clientRequestId: str | None = None
     status: str  # 'success' | 'failed' | 'reviewing'
     error: str | None = None
     url: str | None = None
@@ -270,6 +271,11 @@ def report_job_result(
         task = db.scalars(
             select(PublishTask).where(PublishTask.agent_job_id == job_id)
         ).first()
+        # agent_job_id 为空时（审核通过直接创建的任务），通过 client_request_id 匹配
+        if task is None and body.clientRequestId:
+            task = db.scalars(
+                select(PublishTask).where(PublishTask.client_request_id == body.clientRequestId)
+            ).first()
         if task is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -286,6 +292,9 @@ def report_job_result(
         task.result_summary = summarize_job(normalized)
         task.results_json = json.dumps(normalized["results"] or [], ensure_ascii=False)
         if normalized["state"] == "published":
+            task.error_message = None
+        elif normalized["state"] == "pending_manual_confirm":
+            # 发布中/待人工确认不应保留旧的「失败」错误文案
             task.error_message = None
         elif body.error:
             task.error_message = body.error
