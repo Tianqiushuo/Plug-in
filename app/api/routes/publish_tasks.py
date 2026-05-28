@@ -119,6 +119,9 @@ def _build_client_request_id(task: PublishTask) -> str:
 
 
 def _try_recover_job_tracking(task: PublishTask, platform_codes: list[str]) -> bool:
+    # 扩展已上报结果，直接使用 DB 数据，不再尝试连接 bridge。
+    if (task.trace_source or "").strip() == "extension_report":
+        return True
     post_id = (task.agent_post_id or "").strip()
     if not post_id:
         return False
@@ -147,6 +150,18 @@ def _try_recover_job_tracking(task: PublishTask, platform_codes: list[str]) -> b
 
 
 def _refresh_task_from_bridge(db: Session, task: PublishTask) -> None:
+    # 扩展已上报结果，直接使用 DB 数据，不再尝试连接 bridge。
+    if (task.trace_source or "").strip() == "extension_report":
+        # 确保终态任务不会被覆盖为中间态。
+        if (task.task_state or "").strip() in {"published", "verified", "promoted"}:
+            return
+        codes = _parse_codes(task.platform_codes_json)
+        if not task.client_request_id:
+            task.client_request_id = _build_client_request_id(task)
+        if not task.agent_job_id:
+            _try_recover_job_tracking(task, codes)
+        return
+
     codes = _parse_codes(task.platform_codes_json)
     if not task.client_request_id:
         task.client_request_id = _build_client_request_id(task)
@@ -162,8 +177,10 @@ def _refresh_task_from_bridge(db: Session, task: PublishTask) -> None:
             task.trace_source = "missing"
             if _try_recover_job_tracking(task, codes):
                 return
-        task.error_message = e.message
-        task.result_summary = f"同步桥接状态失败：{e.message}"
+        # bridge 连接失败时，不覆盖已有的状态和摘要，仅追加错误提示。
+        if not (task.trace_source or "").strip():
+            task.error_message = e.message
+            task.result_summary = f"同步桥接状态失败：{e.message}"
         return
     normalized = normalize_bridge_job(job)
     task.task_state = normalized["state"] or task.task_state
@@ -318,6 +335,11 @@ def list_publish_tasks(
 
         if refresh_pending:
             for t in rows:
+                # 跳过扩展已上报或已达终态的任务，避免无效 bridge 连接。
+                if (t.trace_source or "").strip() == "extension_report":
+                    continue
+                if (t.task_state or "").strip() in {"published", "verified", "promoted"}:
+                    continue
                 if t.task_state in {"pending_manual_confirm", "dispatching", "failed"} and (
                     t.agent_job_id or t.agent_post_id
                 ):

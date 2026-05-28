@@ -37,11 +37,14 @@ def reconcile_publish_tasks_once(limit: int = _BATCH_SIZE) -> int:
     recovered = 0
     db = SessionLocal()
     try:
+        # 仅 reconciler 尚未建立 jobId 的任务；跳过扩展已上报或已达终态的任务。
         rows = db.scalars(
             select(PublishTask)
             .where(
                 PublishTask.agent_job_id.is_(None),
                 PublishTask.agent_post_id.is_not(None),
+                PublishTask.trace_source != "extension_report",
+                PublishTask.task_state.notin_(["published", "verified", "promoted"]),
             )
             .order_by(PublishTask.updated_at.asc())
             .limit(limit)
