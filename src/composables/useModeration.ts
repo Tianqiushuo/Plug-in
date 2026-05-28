@@ -799,15 +799,12 @@ export function useModeration() {
       detailArticle.value = detailToArticle(detail)
       selectedPlatforms.value = []
       currentView.value = 'detail'
-      // 智能处理 AI 预审：
-      // - processing: 写手端已触发后台任务，轮询等待结果（不重复发起流式请求）
-      // - failed 或空: 需要重新发起流式预审
-      const status = detailArticle.value.aiPreReviewStatus
+      // 进入审核详情时，始终使用SSE流式获取AI预审（与写手端一致）
+      // 即使后台已有异步任务在处理，也直接发起新的流式请求覆盖
       const hasContent = !!detailArticle.value.aiPreReview?.trim()
-      if (status === 'processing' && !hasContent) {
-        // 后台任务正在执行，轮询等待结果
-        void pollAiPreReviewResult()
-      } else if (status === 'failed' || (!hasContent && status !== 'ready')) {
+      const status = detailArticle.value.aiPreReviewStatus
+      if (!hasContent || status === 'processing' || status === 'failed' || status === 'ready') {
+        // 已有结果但用户可能想看更新，或无结果/处理中/失败 → 流式刷新
         void refreshReviewAiPreReview({ silentSuccess: true })
       }
     } catch (e: unknown) {
@@ -825,46 +822,6 @@ export function useModeration() {
 
   // 审核端 AI 预审刷新
   const reviewRefreshingAi = ref(false)
-
-  /**
-   * 轮询等待后台 AI 预审结果（写手上传已触发后台任务时使用）
-   * 每 5 秒检查一次，最多轮询 24 次（2 分钟）
-   */
-  const pollAiPreReviewResult = async () => {
-    const a = detailArticle.value
-    if (!a) return
-
-    const maxAttempts = 24
-    const intervalMs = 5000
-    for (let attempt = 0; attempt < maxAttempts; attempt++) {
-      try {
-        const detail = await getArticle(a.id)
-        const article = detailToArticle(detail)
-        // 同步 AI 预审状态到本地
-        a.aiPreReview = article.aiPreReview
-        a.aiPreReviewStatus = article.aiPreReviewStatus
-        a.aiPreReviewError = article.aiPreReviewError
-        a.aiPreReviewAt = article.aiPreReviewAt
-
-        if (article.aiPreReviewStatus === 'ready') {
-          // 后台任务已完成，有结果了
-          return
-        }
-        if (article.aiPreReviewStatus === 'failed') {
-          // 后台任务失败
-          return
-        }
-        // 仍在 processing，继续轮询
-      } catch {
-        // 忽略单次轮询失败，继续下一次
-      }
-      await new Promise((r) => setTimeout(r, intervalMs))
-    }
-    // 超时仍未完成，转为流式请求兜底
-    if (a.aiPreReviewStatus === 'processing') {
-      void refreshReviewAiPreReview({ silentSuccess: true })
-    }
-  }
 
   const refreshReviewAiPreReview = async (opts?: { silentSuccess?: boolean }) => {
     const a = detailArticle.value

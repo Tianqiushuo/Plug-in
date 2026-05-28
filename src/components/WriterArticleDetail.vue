@@ -23,13 +23,27 @@
 
       <div class="content-split">
         <div class="content-split-col">
-          <label>正文（Markdown，可编辑）</label>
+          <div class="source-col-header">
+            <label>正文（Markdown，可编辑）</label>
+            <div class="view-toggle">
+              <el-button-group size="small">
+                <el-button :type="sourceViewMode === 'source' ? 'primary' : 'default'" @click="sourceViewMode = 'source'">源码</el-button>
+                <el-button :type="sourceViewMode === 'preview' ? 'primary' : 'default'" @click="sourceViewMode = 'preview'">预览</el-button>
+              </el-button-group>
+            </div>
+          </div>
           <div class="markdown-preview-wrap writer-source-wrap">
             <textarea
+              v-if="sourceViewMode === 'source'"
               v-model="uploadDraft.content"
               class="writer-md-textarea-scroll"
               placeholder="在此编辑 Markdown 正文…"
               spellcheck="false"
+            />
+            <div
+              v-else
+              class="markdown-preview content-textarea-like"
+              v-html="renderedUploadSourceHtml"
             />
           </div>
         </div>
@@ -122,15 +136,33 @@
 
       <div class="content-split">
         <div class="content-split-col">
-          <label>{{ editable ? '正文（Markdown，可编辑）' : '文章内容（原文）' }}</label>
+          <div class="source-col-header">
+            <label>{{ editable ? '正文（Markdown，可编辑）' : '文章内容（原文）' }}</label>
+            <div v-if="editable" class="view-toggle">
+              <el-button-group size="small">
+                <el-button :type="sourceViewMode === 'source' ? 'primary' : 'default'" @click="sourceViewMode = 'source'">源码</el-button>
+                <el-button :type="sourceViewMode === 'preview' ? 'primary' : 'default'" @click="sourceViewMode = 'preview'">预览</el-button>
+              </el-button-group>
+            </div>
+          </div>
           <div class="markdown-preview-wrap writer-source-wrap">
             <textarea
-              v-if="editable"
+              v-if="editable && sourceViewMode === 'source'"
               v-model="draft.content"
               class="writer-md-textarea-scroll"
               placeholder="在此编辑 Markdown 正文…"
               spellcheck="false"
             />
+            <template v-else-if="editable && sourceViewMode === 'preview'">
+              <div
+                v-if="draft.content?.trim()"
+                class="markdown-preview content-textarea-like"
+                v-html="renderedDraftHtml"
+              />
+              <div v-else class="markdown-preview markdown-preview--empty content-textarea-like">
+                （暂无正文）
+              </div>
+            </template>
             <template v-else>
               <div
                 v-if="article.content?.trim()"
@@ -191,7 +223,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, watch } from 'vue'
+import { computed, reactive, watch, ref } from 'vue'
 import MarkdownIt from 'markdown-it'
 import type { Article, WriterUploadDraft } from '@/composables/useModeration'
 
@@ -212,6 +244,7 @@ const emit = defineEmits<{
 }>()
 
 const draft = reactive({ title: '', content: '' })
+const sourceViewMode = ref<'source' | 'preview'>('source')
 
 watch(
   () => props.article?.id,
@@ -242,6 +275,18 @@ const md = new MarkdownIt({
 
 const renderedArticleHtml = computed(() => {
   const src = props.article?.content ?? ''
+  if (!src.trim()) return ''
+  return md.render(src)
+})
+
+const renderedDraftHtml = computed(() => {
+  const src = draft.content ?? ''
+  if (!src.trim()) return ''
+  return md.render(src)
+})
+
+const renderedUploadSourceHtml = computed(() => {
+  const src = props.uploadDraft?.content ?? ''
   if (!src.trim()) return ''
   return md.render(src)
 })
@@ -292,6 +337,22 @@ function onSubmit() {
   flex-direction: column;
   min-height: 260px;
   max-height: min(52vh, 480px);
+}
+
+.source-col-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.source-col-header label {
+  margin: 0;
+}
+
+.view-toggle {
+  flex-shrink: 0;
 }
 
 .writer-ai-scroll {
