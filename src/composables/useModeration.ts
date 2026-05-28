@@ -30,7 +30,6 @@ import {
   rejectArticle as apiRejectArticle,
   registerAccount,
   listPublishBundles,
-  preUploadAiReview,
   preUploadAiReviewStream,
   updateArticle as apiUpdateArticle,
   listPlatformAccounts,
@@ -798,11 +797,15 @@ export function useModeration() {
       writerUploadDraft.value = null
       writerArticleDetail.value = null
       detailArticle.value = detailToArticle(detail)
-      if (!detailArticle.value.aiPreReview?.trim()) {
-        detailArticle.value.aiPreReview = '（AI 预审处理中，请稍后刷新）'
-      }
       selectedPlatforms.value = []
       currentView.value = 'detail'
+      // B 方案：进入审核详情时，若预审仍处理中或暂无结果，自动触发流式预审。
+      const needAutoStream =
+        detailArticle.value.aiPreReviewStatus === 'processing' ||
+        !detailArticle.value.aiPreReview?.trim()
+      if (needAutoStream) {
+        void refreshReviewAiPreReview({ silentSuccess: true })
+      }
     } catch (e: unknown) {
       ElMessage.error(e instanceof ModApiError ? e.message : '加载稿件详情失败')
     }
@@ -819,9 +822,10 @@ export function useModeration() {
   // 审核端 AI 预审刷新
   const reviewRefreshingAi = ref(false)
 
-  const refreshReviewAiPreReview = async () => {
+  const refreshReviewAiPreReview = async (opts?: { silentSuccess?: boolean }) => {
     const a = detailArticle.value
     if (!a) return
+    if (reviewRefreshingAi.value) return
     reviewRefreshingAi.value = true
     // 先清空，准备流式接收
     a.aiPreReview = ''
@@ -844,7 +848,9 @@ export function useModeration() {
         () => {
           a.aiPreReviewStatus = 'ready'
           a.aiPreReviewAt = new Date().toISOString()
-          ElMessage.success('预审意见已刷新')
+          if (!opts?.silentSuccess) {
+            ElMessage.success('预审意见已刷新')
+          }
         },
       )
     } catch (e: unknown) {
