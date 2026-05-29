@@ -136,11 +136,26 @@ async function parseJson<T>(res: Response): Promise<T> {
   } catch {
     const preview = text.slice(0, 200).replace(/\s+/g, ' ').trim()
     const hint = nonJsonHint(text)
+
+    // 根据 HTTP 状态码提供友好提示
+    let friendlyMsg = ''
+    if (res.status === 401) {
+      friendlyMsg = '登录已过期，请重新登录'
+    } else if (res.status === 504) {
+      friendlyMsg = '服务器响应超时，请稍后重试'
+    } else if (res.status >= 500) {
+      friendlyMsg = '服务器内部错误，请稍后重试'
+    }
+
+    // 如果返回的是 HTML，提示服务异常
+    const t = text.trimStart()
+    if (t.startsWith('<!') || t.toLowerCase().startsWith('<html')) {
+      friendlyMsg = friendlyMsg || '服务异常，请联系管理员'
+    }
+
     throw new ModApiError(
       res.status,
-      preview
-        ? `响应不是合法 JSON（HTTP ${res.status}）。正文片段：${preview}。${hint}`
-        : `响应不是合法 JSON（HTTP ${res.status}）。${hint}`,
+      friendlyMsg || `请求失败（HTTP ${res.status}）。${hint}`,
       preview
     )
   }
@@ -421,8 +436,9 @@ export async function createArticleMd(file: File, title?: string): Promise<{ id:
   const data = await parseJson<{ detail?: unknown; id?: number; displayNumber?: number }>(res)
   if (!res.ok) {
     const d = data.detail
-    const msg = typeof d === 'string' ? d : res.statusText
-    throw new ModApiError(res.status, msg || '上传失败')
+    const msg = typeof d === 'string' ? d : ''
+    const fileName = file.name || '文件'
+    throw new ModApiError(res.status, `「${fileName}」上传失败${msg ? '：' + msg : ''}`)
   }
   return { id: data.id as number, displayNumber: data.displayNumber as number }
 }

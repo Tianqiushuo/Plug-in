@@ -1003,13 +1003,13 @@ export function useModeration() {
   const uploadForm = reactive({
     title: '',
     fileList: [] as UploadUserFile[],
-    rawFile: null as File | null,
+    rawFiles: [] as File[],
   })
 
   const openUploadDialog = () => {
     uploadForm.title = ''
     uploadForm.fileList = []
-    uploadForm.rawFile = null
+    uploadForm.rawFiles = []
     uploadDialogVisible.value = true
   }
 
@@ -1047,16 +1047,30 @@ export function useModeration() {
     }
   }
 
-  const handleFileChange: UploadProps['onChange'] = (file) => {
-    uploadForm.rawFile = file.raw ?? null
-    if (!uploadForm.title && file.name) {
-      const nameWithoutExt = file.name.replace(/\.md$/i, '')
+  const handleFileChange: UploadProps['onChange'] = (_uploadFile, uploadFiles) => {
+    // 收集所有有 raw 文件的条目（最多 20 个）
+    const files = uploadFiles
+      .map((f) => f.raw as File | undefined)
+      .filter((f): f is File => f != null)
+      .slice(0, 20)
+
+    if (files.length === 0) {
+      uploadForm.rawFiles = []
+      return
+    }
+
+    uploadForm.rawFiles = files
+
+    // 仅当标题为空时，用第一个文件的名字填充
+    if (!uploadForm.title && files[0]?.name) {
+      const nameWithoutExt = files[0].name.replace(/\.md$/i, '')
       uploadForm.title = nameWithoutExt
     }
 
-    if (userRole.value !== 'writer' || !uploadForm.rawFile) return
+    // 写手选文件后直接跳转预审（单文件路径保持原行为）
+    if (userRole.value !== 'writer' || files.length === 0) return
 
-    const rawFile = uploadForm.rawFile
+    const rawFile = files[0]
     if (!rawFile.name?.toLowerCase().endsWith('.md')) {
       ElMessage.warning('仅支持 .md 文件')
       return
@@ -1090,30 +1104,71 @@ export function useModeration() {
       currentView.value = 'writerArticleDetail'
       uploadForm.title = ''
       uploadForm.fileList = []
-      uploadForm.rawFile = null
+      uploadForm.rawFiles = []
       await runPreUploadAiReview()
     })()
   }
 
   const submitUpload = async () => {
-    if (!uploadForm.rawFile) {
+    if (uploadForm.rawFiles.length === 0) {
       ElMessage.warning('请选择要上传的 .md 文件')
       return
     }
-    const finalTitle = uploadForm.title.trim() || uploadForm.rawFile.name.replace(/\.md$/i, '')
-    try {
-      await createArticleMd(uploadForm.rawFile, finalTitle)
-      ElMessage.success(`文章「${finalTitle}」上传成功，已进入待审核列表`)
-      uploadDialogVisible.value = false
-      activeTab.value = 'pending'
-      await loadBackendData()
-      writerArticleDetail.value = null
-      writerUploadDraft.value = null
-      currentView.value = 'list'
-      void refreshWorkbenchList()
-    } catch (e: unknown) {
-      ElMessage.error(e instanceof ModApiError ? e.message : '上传失败')
+
+    // 并发上传，每批最多 5 个文件，避免打满后端连接池
+    const CONCURRENCY = 5
+    const files = [...uploadForm.rawFiles]
+    const results: { name: string; ok: boolean; error?: string }[] = []
+
+    for (let i = 0; i < files.length; i += CONCURRENCY) {
+      const batch = files.slice(i, i + CONCURRENCY)
+      const batchResults = await Promise.allSettled(
+        batch.map(async (file) => {
+          const finalTitle = file.name.replace(/\.md$/i, '')
+          await createArticleMd(file, finalTitle)
+          return { name: file.name, ok: true }
+        }),
+      )
+      for (const r of batchResults) {
+        if (r.status === 'fulfilled') {
+          results.push(r.value)
+        } else {
+          // Promise.allSettled rejection — 从 reason 中提取错误信息
+          const errMsg = r.reason instanceof ModApiError ? r.reason.message : String(r.reason || '上传失败')
+          // 尝试从 error message 中解析文件名
+          const matchName = errMsg.match(/「(.+?)」/)
+          results.push({
+            name: matchName ? matchName[1] : '未知文件',
+            ok: false,
+            error: errMsg,
+          })
+        }
+      }
     }
+
+    const successCount = results.filter((r) => r.ok).length
+    const failed = results.filter((r) => !r.ok)
+
+    if (failed.length === 0) {
+      ElMessage.success(`全部 ${successCount} 个文件上传成功`)
+    } else if (successCount === 0) {
+      const firstError = failed[0].error || '上传失败'
+      ElMessage.error(`所有文件上传失败：${firstError}`)
+    } else {
+      ElMessage.warning(`${successCount} 个成功，${failed.length} 个失败`)
+      // 逐个显示失败详情
+      for (const r of failed) {
+        ElMessage.error(`「${r.name}」上传失败：${r.error || '未知错误'}`)
+      }
+    }
+
+    uploadDialogVisible.value = false
+    activeTab.value = 'pending'
+    await loadBackendData()
+    writerArticleDetail.value = null
+    writerUploadDraft.value = null
+    currentView.value = 'list'
+    void refreshWorkbenchList()
   }
 
   const viewDocument = async (doc: ContentLibraryDoc) => {
@@ -1208,7 +1263,8 @@ export function useModeration() {
       currentView.value = 'contentLibrary'
       void refreshContentLibrary()
     } catch (e: unknown) {
-      ElMessage.error(e instanceof ModApiError ? e.message : '上传失败')
+      const errMsg = e instanceof ModApiError ? e.message : '上传失败'
+      ElMessage.error(`「${d.fileName}」上传失败：${errMsg}`)
     } finally {
       writerUploadConfirming.value = false
     }

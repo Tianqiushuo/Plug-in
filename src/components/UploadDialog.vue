@@ -15,14 +15,15 @@
           ref="uploadRef"
           :auto-upload="false"
           :on-change="onFileChange"
-          :limit="1"
+          :limit="20"
+          multiple
           accept=".md"
           :file-list="form.fileList"
         >
-          <el-button type="primary">选择 .md 文件</el-button>
+          <el-button type="primary">选择 .md 文件（可批量，最多20个）</el-button>
           <template #tip>
             <div class="el-upload__tip">
-              仅支持 .md 格式的 Markdown 文件
+              仅支持 .md 格式的 Markdown 文件，可一次选择多个（最多 20 个）
               <template v-if="writerSkipsDialogSubmit">；选择后将进入预审预览页，确认后再正式上传。</template>
             </div>
           </template>
@@ -49,7 +50,7 @@ const props = defineProps<{
   form: {
     title: string
     fileList: UploadUserFile[]
-    rawFile: File | null
+    rawFiles: File[]
   }
 }>()
 
