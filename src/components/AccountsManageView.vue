@@ -175,7 +175,7 @@ import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { useDemoPlatformAccounts, type DemoBoundAccount } from '@/composables/useDemoPlatformAccounts'
-import { agentHealth, SyncCasterAgentError } from '@/services/syncCasterAgent'
+import { isRemoteAgentAvailable, SyncCasterAgentError } from '@/services/syncCasterAgent'
 import { platformUserUrls } from '@/synccaster/platformsCatalog'
 
 const {
@@ -333,17 +333,17 @@ async function submitBind() {
 async function checkBridge() {
   bridgeChecking.value = true
   try {
-    const health = await agentHealth()
-    if (health.connected === false) {
+    const available = await isRemoteAgentAvailable()
+    if (!available) {
       bridgeStatus.value = 'down'
-      ElMessage.warning('桥接服务已启动，但 SyncCaster 扩展未连接')
+      ElMessage.warning('扩展未连接到服务器，请确保扩展已安装并登录')
       return
     }
     bridgeStatus.value = 'ok'
-    ElMessage.success('桥接可用')
+    ElMessage.success('扩展已连接')
   } catch (e: unknown) {
     bridgeStatus.value = 'down'
-    const msg = e instanceof SyncCasterAgentError ? e.message : '桥接不可用'
+    const msg = e instanceof SyncCasterAgentError ? e.message : '连接检查失败'
     ElMessage.warning(msg)
   } finally {
     bridgeChecking.value = false

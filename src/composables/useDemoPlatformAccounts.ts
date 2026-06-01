@@ -2,13 +2,11 @@ import { computed, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
   SyncCasterAgentError,
-  bindAgentAccount,
-  listAgentAccounts,
-  listAgentPlatforms,
-  reloginAgentAccount,
+  remoteBindAgentAccount,
   remoteListAgentAccounts,
-  setDefaultAgentAccount,
-  switchAgentAccount,
+  remoteReloginAgentAccount,
+  remoteSetDefaultAgentAccount,
+  remoteSwitchAgentAccount,
 } from '@/services/syncCasterAgent'
 import { ModApiError, listPlatformAccounts, upsertPlatformAccount, verifyPlatformAccount } from '@/services/modApi'
 import { PLATFORM_DISPLAY_NAMES } from '@/synccaster/publishPipeline'
@@ -59,10 +57,6 @@ const demoAccounts = ref<DemoBoundAccount[]>([])
 const defaultPublishAccountMap = reactive<Record<string, string>>({})
 const platformCatalog = ref<{ id: string; name: string }[]>([...DEMO_PLATFORM_CATALOG])
 
-function isNativeHostTimeoutError(e: SyncCasterAgentError): boolean {
-  return e.message.includes('Timed out waiting for')
-}
-
 function normalizeStatus(status?: string, enabled = true): 'active' | 'expired' {
   if (enabled === false) return 'expired'
   if (!status) return 'active'
@@ -80,10 +74,9 @@ function clearDefaults() {
 }
 
 async function syncFromAgent() {
-  let accounts: Awaited<ReturnType<typeof listAgentAccounts>> = []
-  let platforms: Awaited<ReturnType<typeof listAgentPlatforms>> = []
+  let accounts: Awaited<ReturnType<typeof remoteListAgentAccounts>> = []
 
-  // 优先尝试远程 Agent RPC（通过后端 SSE 中继）
+  // 远程模式：只通过后端 RPC 调用，不直连本地 Bridge
   try {
     accounts = await remoteListAgentAccounts()
     // 远程模式下，平台目录使用前端内置的 DEMO 列表
@@ -92,25 +85,14 @@ async function syncFromAgent() {
       name: (p.name && p.name.trim()) || PLATFORM_DISPLAY_NAMES[p.id] || p.id,
     }))
   } catch {
-    // 远程不可用，回退到本地 Agent Bridge
-    try {
-      const [p, a] = await Promise.all([listAgentPlatforms(), listAgentAccounts()])
-      platforms = p
-      accounts = a
-      platformCatalog.value = platforms.map((p) => ({
-        id: p.id,
-        name: (p.name && p.name.trim()) || PLATFORM_DISPLAY_NAMES[p.id] || p.id,
-      }))
-    } catch (e: unknown) {
-      // 本地和远程都不可用，保持空状态
-      platformCatalog.value = [...DEMO_PLATFORM_CATALOG].map((p) => ({
-        id: p.id,
-        name: (p.name && p.name.trim()) || PLATFORM_DISPLAY_NAMES[p.id] || p.id,
-      }))
-      demoAccounts.value = []
-      clearDefaults()
-      return
-    }
+    // 远程不可用，保持空状态
+    platformCatalog.value = [...DEMO_PLATFORM_CATALOG].map((p) => ({
+      id: p.id,
+      name: (p.name && p.name.trim()) || PLATFORM_DISPLAY_NAMES[p.id] || p.id,
+    }))
+    demoAccounts.value = []
+    clearDefaults()
+    return
   }
 
   // 以数据库为主，bridge 数据用于补充实时状态
@@ -187,21 +169,9 @@ export function useDemoPlatformAccounts() {
     return defaultPublishAccountMap[account.platform] === account.id
   }
 
-  function explainSetDefaultError(raw: string): string {
-    if (
-      raw.includes('Unsupported action: set_default_account') ||
-      raw.includes('Unsupported action') && raw.includes('set_default')
-    ) {
-      return (
-        '当前连接的桥接（多为 Native Host + 浏览器扩展）还不支持「设为默认」接口。请升级 SyncCaster 扩展到与本仓库 agent-protocol 一致的版本；或改用 npm run dev:all:embedded（内置桥接）后再试。'
-      )
-    }
-    return raw
-  }
-
   async function setDefaultPublishAccount(account: DemoBoundAccount) {
     try {
-      await setDefaultAgentAccount(account.platform, account.id)
+      await remoteSetDefaultAgentAccount(account.platform, account.id)
       await syncFromAgent()
       ElMessage.success(`已将 ${getPlatformName(account.platform)} 设置为默认发布账号`)
     } catch (e: unknown) {
@@ -209,7 +179,7 @@ export function useDemoPlatformAccounts() {
         e instanceof SyncCasterAgentError
           ? e.message
           : `设置默认账号失败：${getPlatformName(account.platform)}`
-      ElMessage.error(explainSetDefaultError(raw))
+      ElMessage.error(raw)
     }
   }
 
@@ -224,7 +194,7 @@ export function useDemoPlatformAccounts() {
         ElMessage.warning('请填写账号和密码')
         return
       }
-      const res = await bindAgentAccount({
+      const res = await remoteBindAgentAccount({
         platform: platformId,
         loginId,
         password,
@@ -285,7 +255,7 @@ export function useDemoPlatformAccounts() {
 
   async function reloginDemoAccount(account: DemoBoundAccount) {
     try {
-      await reloginAgentAccount(account.platform, account.id)
+      await remoteReloginAgentAccount(account.platform, account.id)
       await syncFromAgent()
       ElMessage.success(`已重新登录：${account.nickname}`)
     } catch (e: unknown) {
@@ -299,7 +269,7 @@ export function useDemoPlatformAccounts() {
 
   async function switchDemoAccount(account: DemoBoundAccount) {
     try {
-      await switchAgentAccount(account.platform, account.id)
+      await remoteSwitchAgentAccount(account.platform, account.id)
       await syncFromAgent()
       ElMessage.success(`正在切换 ${getPlatformName(account.platform)} 账号，请在弹出的登录页面中完成登录`)
     } catch (e: unknown) {
@@ -328,11 +298,9 @@ export function useDemoPlatformAccounts() {
     } catch (e: unknown) {
       if (!silent) {
         ElMessage.error(
-          e instanceof SyncCasterAgentError && isNativeHostTimeoutError(e)
-            ? '同步失败：Native Host 未连接到浏览器扩展。请使用 npm run dev:all:embedded（内置桥接）或先连接 SyncCaster 扩展。'
-            : e instanceof SyncCasterAgentError
-              ? e.message
-              : '同步桥接账号失败，请检查 Agent Bridge 是否运行'
+          e instanceof SyncCasterAgentError
+            ? e.message
+            : '同步桥接账号失败，请检查 Agent Bridge 是否运行'
         )
       }
     }

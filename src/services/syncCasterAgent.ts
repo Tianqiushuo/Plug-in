@@ -1,24 +1,16 @@
 /**
  * 前端内置 SyncCaster Bridge 客户端（仅依赖浏览器 fetch，不依赖第三方 SDK）。
  *
- * 地址探测顺序：
- * 1) VITE_SYNCCASTER_AGENT_BASE
- * 2) /synccaster-agent（Vite 代理）
- * 3) http://127.0.0.1:39123（本机直连）
+ * 架构说明：
+ * - 前端不直接连接 Agent Bridge（Bridge 在用户本地，前端在服务器）
+ * - 所有 Agent 调用通过后端 /api/agent/rpc 远程中继
+ * - 本地直连仅用于开发环境调试
  */
-const DEFAULT_PROXY_BASE = '/synccaster-agent'
 const DEFAULT_DIRECT_BASE = 'http://127.0.0.1:39123'
 
-function normalizeBase(base: string): string {
-  return base.trim().replace(/\/$/, '')
-}
-
-function candidateBases(): string[] {
-  const envBase = (import.meta.env.VITE_SYNCCASTER_AGENT_BASE as string | undefined)?.trim()
-  const all = [envBase, DEFAULT_PROXY_BASE, DEFAULT_DIRECT_BASE].filter(
-    (x): x is string => Boolean(x && x.trim())
-  )
-  return Array.from(new Set(all.map(normalizeBase)))
+/** 是否启用远程 RPC 模式（生产环境） */
+function isRemoteMode(): boolean {
+  return !!(localStorage.getItem('mod_pl_api_base_url') && localStorage.getItem('mod_pl_api_token'))
 }
 
 export class SyncCasterAgentError extends Error {
@@ -42,50 +34,52 @@ interface ApiEnvelopeErr {
 }
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const suffix = path.startsWith('/') ? path : `/${path}`
-  const triedErrors: string[] = []
-
-  for (const base of candidateBases()) {
-    const url = `${base}${suffix}`
-    let res: Response
-    try {
-      res = await fetch(url, {
-        ...init,
-        headers: {
-          Accept: 'application/json',
-          ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
-          ...init?.headers,
-        },
-      })
-    } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e)
-      triedErrors.push(`${base}: ${msg}`)
-      continue
-    }
-
-    let json: ApiEnvelopeOk<T> | ApiEnvelopeErr
-    try {
-      json = (await res.json()) as ApiEnvelopeOk<T> | ApiEnvelopeErr
-    } catch {
-      triedErrors.push(`${base}: non-json response (HTTP ${res.status})`)
-      continue
-    }
-
-    if (!json.ok) {
-      const err = json.error
-      throw new SyncCasterAgentError(
-        err?.code || 'agent_error',
-        err?.message || `Agent 错误（HTTP ${res.status}）`
-      )
-    }
-
-    return json.data
+  // 远程模式下，不直连本地 Bridge（Bridge 在用户本地，前端在服务器）
+  if (isRemoteMode()) {
+    throw new SyncCasterAgentError(
+      'network_error',
+      '远程模式下不支持本地直连，请使用 remoteXxx() 系列函数'
+    )
   }
 
-  throw new SyncCasterAgentError(
-    'network_error',
-    `无法连接 Agent。请先启动桥接服务（内置桥接或 SyncCaster 桥接）。尝试地址：${triedErrors.join(' | ')}`
-  )
+  // 开发环境：直连本地 Bridge
+  const suffix = path.startsWith('/') ? path : `/${path}`
+  const url = `${DEFAULT_DIRECT_BASE}${suffix}`
+
+  let res: Response
+  try {
+    res = await fetch(url, {
+      ...init,
+      headers: {
+        Accept: 'application/json',
+        ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+        ...init?.headers,
+      },
+    })
+  } catch (e: unknown) {
+    const msg = e instanceof Error ? e.message : String(e)
+    throw new SyncCasterAgentError('network_error', `${DEFAULT_DIRECT_BASE}: ${msg}`)
+  }
+
+  let json: ApiEnvelopeOk<T> | ApiEnvelopeErr
+  try {
+    json = (await res.json()) as ApiEnvelopeOk<T> | ApiEnvelopeErr
+  } catch {
+    throw new SyncCasterAgentError(
+      'network_error',
+      `${DEFAULT_DIRECT_BASE}: non-json response (HTTP ${res.status})`
+    )
+  }
+
+  if (!json.ok) {
+    const err = json.error
+    throw new SyncCasterAgentError(
+      err?.code || 'agent_error',
+      err?.message || `Agent 错误（HTTP ${res.status}）`
+    )
+  }
+
+  return json.data
 }
 
 export interface CreatePostBody {
