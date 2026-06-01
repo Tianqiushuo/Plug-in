@@ -584,6 +584,9 @@ export function useModeration() {
         currentUserId.value = me.loginId
         userRole.value = me.role
         isLoggedIn.value = true
+        // 页面刷新时恢复远程 Agent RPC 配置
+        localStorage.setItem('mod_pl_api_base_url', window.location.origin)
+        localStorage.setItem('mod_pl_api_token', token)
         await loadBackendData()
       } catch {
         localStorage.removeItem(ACCESS_TOKEN_KEY)
@@ -610,6 +613,9 @@ export function useModeration() {
     try {
       const res = await apiLogin(id, pw)
       localStorage.setItem(ACCESS_TOKEN_KEY, res.accessToken)
+      // 同步设置远程 Agent RPC 所需的配置（避免回退到本地 Bridge 被 CORS 拦截）
+      localStorage.setItem('mod_pl_api_base_url', window.location.origin)
+      localStorage.setItem('mod_pl_api_token', res.accessToken)
       currentUserId.value = res.user.loginId
       userRole.value = res.user.role
       isLoggedIn.value = true
@@ -711,7 +717,8 @@ export function useModeration() {
           // 服务端登出失败（如网络错误）也要清理本地状态
         }
         localStorage.removeItem(ACCESS_TOKEN_KEY)
-        isLoggedIn.value = false
+        localStorage.removeItem('mod_pl_api_base_url')
+        localStorage.removeItem('mod_pl_api_token')
         currentUserId.value = ''
         userRole.value = 'writer'
         loginForm.id = ''
