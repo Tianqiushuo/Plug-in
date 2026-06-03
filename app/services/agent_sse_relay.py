@@ -68,12 +68,16 @@ class _AgentSseRelay:
                 data='{"user_id":' + str(user_id) + '}',
             )
             while True:
-                event = await asyncio.wait_for(queue.get(), timeout=30)
-                yield event
-        except (asyncio.TimeoutError, GeneratorExit):
-            pass  # 心跳超时或客户端关闭连接
-        except asyncio.CancelledError:
-            pass  # 服务端取消
+                try:
+                    # 30 秒超时，用于检测客户端是否断开。
+                    # 超时后不抛出异常断开连接，而是发送 ping 心跳保持连接。
+                    event = await asyncio.wait_for(queue.get(), timeout=30)
+                    yield event
+                except asyncio.TimeoutError:
+                    # 空闲时发送心跳，防止 Nginx 或浏览器因超时而断开连接
+                    yield ServerSentEvent(event="ping", data="keep-alive")
+        except (GeneratorExit, asyncio.CancelledError):
+            pass  # 客户端正常断开或服务端取消
         finally:
             self.disconnect(user_id)
 
