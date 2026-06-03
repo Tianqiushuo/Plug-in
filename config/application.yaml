@@ -15,6 +15,11 @@ server:
 
 database:
   driver: "mysql+pymysql"
+  username: "itd_zwh"
+  password: "itd_zwh"
+  host: "200.200.4.35"
+  port: 3306
+  name: "moderation_platform"
   charset: "utf8mb4"
 
 jwt:
