@@ -105,7 +105,8 @@ def load_config() -> dict:
       3. 环境变量 ${VAR} 替换
     """
     # 0. 最先加载 .env，确保后续解析 YAML 占位符时 os.getenv 能读到值
-    env_path = Path(".env")
+    # 使用绝对路径，防止启动目录不一致导致找不到 .env
+    env_path = Path(__file__).parent.parent / ".env"
     if env_path.exists():
         load_dotenv(env_path, override=True)
 
