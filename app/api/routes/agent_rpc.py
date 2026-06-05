@@ -5,6 +5,7 @@ import logging
 import uuid
 
 from fastapi import APIRouter, Depends
+from typing import Any
 from pydantic import BaseModel, Field
 from sse_starlette.sse import EventSourceResponse
 
@@ -27,7 +28,7 @@ class AgentRpcRequestBody(BaseModel):
 class AgentCallbackBody(BaseModel):
     reqId: str = Field(..., min_length=1)
     ok: bool = True
-    data: dict | None = None
+    data: Any | None = None
     error: dict | None = None
 
 
