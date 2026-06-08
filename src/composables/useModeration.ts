@@ -1126,60 +1126,81 @@ export function useModeration() {
       return
     }
 
+    // 文件大小限制：单个文件最大 5MB（Markdown 文本文件通常很小）
+    const MAX_FILE_SIZE = 5 * 1024 * 1024
+    const oversizedFiles = uploadForm.rawFiles.filter(f => f.size > MAX_FILE_SIZE)
+    if (oversizedFiles.length > 0) {
+      ElMessage.error(`以下文件超过 5MB 限制：${oversizedFiles.map(f => f.name).join('、')}`)
+      return
+    }
+
     // 并发上传，每批最多 5 个文件，避免打满后端连接池
     const CONCURRENCY = 5
     const files = [...uploadForm.rawFiles]
     const results: { name: string; ok: boolean; error?: string }[] = []
 
-    for (let i = 0; i < files.length; i += CONCURRENCY) {
-      const batch = files.slice(i, i + CONCURRENCY)
-      const batchResults = await Promise.allSettled(
-        batch.map(async (file) => {
-          const finalTitle = file.name.replace(/\.md$/i, '')
-          await createArticleMd(file, finalTitle)
-          return { name: file.name, ok: true }
-        }),
-      )
-      for (const r of batchResults) {
-        if (r.status === 'fulfilled') {
-          results.push(r.value)
-        } else {
-          // Promise.allSettled rejection — 从 reason 中提取错误信息
-          const errMsg = r.reason instanceof ModApiError ? r.reason.message : String(r.reason || '上传失败')
-          // 尝试从 error message 中解析文件名
-          const matchName = errMsg.match(/「(.+?)」/)
-          results.push({
-            name: matchName ? matchName[1] : '未知文件',
-            ok: false,
-            error: errMsg,
-          })
+    try {
+      for (let i = 0; i < files.length; i += CONCURRENCY) {
+        const batch = files.slice(i, i + CONCURRENCY)
+        const batchResults = await Promise.allSettled(
+          batch.map(async (file) => {
+            const finalTitle = file.name.replace(/\.md$/i, '')
+            await createArticleMd(file, finalTitle)
+            return { name: file.name, ok: true }
+          }),
+        )
+        for (const r of batchResults) {
+          if (r.status === 'fulfilled') {
+            results.push(r.value)
+          } else {
+            // Promise.allSettled rejection — 从 reason 中提取错误信息
+            const errMsg = r.reason instanceof ModApiError ? r.reason.message : String(r.reason || '上传失败')
+            // 尝试从 error message 中解析文件名
+            const matchName = errMsg.match(/「(.+?)」/)
+            results.push({
+              name: matchName ? matchName[1] : '未知文件',
+              ok: false,
+              error: errMsg,
+            })
+          }
         }
       }
-    }
 
-    const successCount = results.filter((r) => r.ok).length
-    const failed = results.filter((r) => !r.ok)
+      const successCount = results.filter((r) => r.ok).length
+      const failed = results.filter((r) => !r.ok)
 
-    if (failed.length === 0) {
-      ElMessage.success(`全部 ${successCount} 个文件上传成功`)
-    } else if (successCount === 0) {
-      const firstError = failed[0].error || '上传失败'
-      ElMessage.error(`所有文件上传失败：${firstError}`)
-    } else {
-      ElMessage.warning(`${successCount} 个成功，${failed.length} 个失败`)
-      // 逐个显示失败详情
-      for (const r of failed) {
-        ElMessage.error(`「${r.name}」上传失败：${r.error || '未知错误'}`)
+      if (failed.length === 0) {
+        ElMessage.success(`全部 ${successCount} 个文件上传成功`)
+      } else if (successCount === 0) {
+        const firstError = failed[0].error || '上传失败'
+        ElMessage.error(`所有文件上传失败：${firstError}`)
+      } else {
+        ElMessage.warning(`${successCount} 个成功，${failed.length} 个失败`)
+        // 逐个显示失败详情
+        for (const r of failed) {
+          ElMessage.error(`「${r.name}」上传失败：${r.error || '未知错误'}`)
+        }
       }
-    }
+    } catch (e: unknown) {
+      // 全局捕获未处理的异常，防止页面崩溃
+      const errMsg = e instanceof ModApiError ? e.message : '上传过程中发生未知错误'
+      ElMessage.error(errMsg)
+    } finally {
+      // 无论成功失败，都清理状态
+      uploadDialogVisible.value = false
+      uploadForm.title = ''
+      uploadForm.fileList = []
+      uploadForm.rawFiles = []
 
-    uploadDialogVisible.value = false
-    activeTab.value = 'pending'
-    await loadBackendData()
-    writerArticleDetail.value = null
-    writerUploadDraft.value = null
-    currentView.value = 'list'
-    void refreshWorkbenchList()
+      // 异步刷新数据，不阻塞用户操作
+      void refreshContentLibrary()
+      void refreshStatsAndDashboard()
+      void refreshWorkbenchList()
+      activeTab.value = 'pending'
+      currentView.value = 'list'
+      writerArticleDetail.value = null
+      writerUploadDraft.value = null
+    }
   }
 
   const viewDocument = async (doc: ContentLibraryDoc) => {

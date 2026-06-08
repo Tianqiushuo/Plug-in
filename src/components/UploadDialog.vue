@@ -29,6 +29,26 @@
           </template>
         </el-upload>
       </el-form-item>
+      <el-form-item label="上传文件夹">
+        <!-- 隐藏的原生 input 用于文件夹选择 -->
+        <input
+          ref="folderInputRef"
+          type="file"
+          webkitdirectory
+          directory
+          multiple
+          style="display: none"
+          @change="onFolderChange"
+        />
+        <el-button type="success" @click="triggerFolderSelect">
+          📁 选择文件夹（自动过滤 .md 文件）
+        </el-button>
+        <template #tip>
+          <div class="el-upload__tip">
+            选择一个文件夹，系统将自动提取其中所有 .md 文件（最多 20 个）
+          </div>
+        </template>
+      </el-form-item>
     </el-form>
     <template #footer>
       <span class="dialog-footer">
@@ -61,9 +81,47 @@ const emit = defineEmits<{
 }>()
 
 const uploadRef = ref<UploadInstance>()
+const folderInputRef = ref<HTMLInputElement>()
 
-const onFileChange: NonNullable<UploadProps['onChange']> = (uploadFile, uploadFiles) => {
-  emit('file-change', uploadFile, uploadFiles)
+const triggerFolderSelect = () => {
+  folderInputRef.value?.click()
+}
+
+const onFolderChange = (event: Event) => {
+  const target = event.target as HTMLInputElement
+  const files = target.files
+  if (!files || files.length === 0) return
+
+  // 过滤出 .md 文件，最多 20 个
+  const mdFiles = Array.from(files)
+    .filter(f => f.name.toLowerCase().endsWith('.md'))
+    .slice(0, 20)
+
+  if (mdFiles.length === 0) {
+    // 使用 Element Plus 的消息提示（如果可用）
+    alert('所选文件夹中没有找到 .md 文件')
+    return
+  }
+
+  if (mdFiles.length < files.length) {
+    alert(`已自动过滤非 .md 文件，共找到 ${mdFiles.length} 个 Markdown 文件`)
+  }
+
+  // 将文件添加到上传列表
+  mdFiles.forEach(file => {
+    const uploadFile: UploadUserFile = {
+      name: file.name,
+      raw: file,
+      status: 'ready' as const,
+      uid: Date.now() + Math.random(),
+    }
+    props.form.fileList.push(uploadFile)
+    props.form.rawFiles.push(file)
+    emit('file-change', uploadFile, props.form.fileList)
+  })
+
+  // 重置 input 以便下次选择相同文件夹也能触发
+  target.value = ''
 }
 
 watch(
