@@ -1305,7 +1305,10 @@ export function useModeration() {
 
   const submitWriterArticle = async (payload: { title: string; content: string }) => {
     const a = writerArticleDetail.value
-    if (!a) return
+    if (!a) {
+      ElMessage.error('稿件数据未加载，请返回内容库重新点击文章进入编辑')
+      return
+    }
     const content = payload.content.trim()
     if (!content) {
       ElMessage.warning('正文不能为空')
@@ -1313,18 +1316,76 @@ export function useModeration() {
     }
     writerSubmitting.value = true
     try {
+      // 1. 先更新文章到后端（异步触发 AI 预审）
       await apiUpdateArticle(a.id, {
         title: payload.title.trim() || a.title,
         content,
         regenerateAiPreReview: true,
       })
-      ElMessage.success('已保存，AI 预审将更新')
-      await loadBackendData()
-      const refreshed = await getArticle(a.id)
-      writerArticleDetail.value = detailToArticle(refreshed)
+
+      // 2. 立即使用 SSE 流式接口进行 AI 预审（不等待后端异步任务）
+      const title = payload.title.trim() || a.title
+      writerArticleDetail.value = {
+        ...a,
+        title,
+        content,
+        aiPreReview: '',
+        aiPreReviewError: null,
+        aiPreReviewStatus: 'processing',
+        aiPreReviewAt: new Date().toISOString(),
+      }
+
+      await new Promise<void>((resolve, reject) => {
+        let fullText = ''
+        preUploadAiReviewStream(
+          { title, content },
+          (chunk) => {
+            fullText += chunk
+            // 实时更新 AI 预审意见
+            if (writerArticleDetail.value) {
+              writerArticleDetail.value = {
+                ...writerArticleDetail.value,
+                aiPreReview: fullText,
+                aiPreReviewStatus: 'processing',
+              }
+            }
+          },
+          (error) => {
+            if (writerArticleDetail.value) {
+              writerArticleDetail.value = {
+                ...writerArticleDetail.value,
+                aiPreReviewError: error,
+                aiPreReviewStatus: 'error',
+              }
+            }
+            reject(new Error(error))
+          },
+          () => {
+            if (writerArticleDetail.value) {
+              writerArticleDetail.value = {
+                ...writerArticleDetail.value,
+                aiPreReview: fullText,
+                aiPreReviewStatus: 'ready',
+                aiPreReviewAt: new Date().toISOString(),
+              }
+            }
+            resolve()
+          },
+        )
+      })
+
+      ElMessage.success('已保存，AI 预审已完成')
       void refreshContentLibrary()
     } catch (e: unknown) {
-      ElMessage.error(e instanceof ModApiError ? e.message : '保存失败')
+      const errMsg = e instanceof ModApiError ? e.message : '保存失败'
+      ElMessage.error(errMsg)
+      // 失败时刷新文章详情，恢复原始状态
+      try {
+        const refreshed = await getArticle(a.id)
+        writerArticleDetail.value = detailToArticle(refreshed)
+      } catch {
+        // 忽略刷新失败
+      }
     } finally {
       writerSubmitting.value = false
     }
