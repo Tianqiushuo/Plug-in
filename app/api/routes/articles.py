@@ -322,6 +322,7 @@ def list_articles(
                 date=d,
                 time=t,
                 status=a.status,
+                is_featured=a.is_featured,
                 reject_reason=a.reject_reason,
                 ai_pre_review_excerpt=excerpt_text(a.ai_pre_review) if a.ai_pre_review else None,
                 ai_pre_review_status=a.ai_pre_review_status,
@@ -350,6 +351,7 @@ def get_article(
         date=d,
         time=tm,
         status=article.status,
+        is_featured=article.is_featured,
         content=article.body_md,
         ai_pre_review=article.ai_pre_review,
         ai_pre_review_status=article.ai_pre_review_status,
@@ -472,6 +474,7 @@ def update_article(
         date=d,
         time=tm,
         status=article.status,
+        is_featured=article.is_featured,
         content=article.body_md,
         ai_pre_review=article.ai_pre_review,
         ai_pre_review_status=article.ai_pre_review_status,
@@ -552,6 +555,7 @@ def approve_article(
             db.add(ArticlePublishPlatform(article_id=article.id, platform_code=c))
 
         article.status = ArticleStatus.approved
+        article.is_featured = body.is_featured
         article.reviewed_by_user_id = reviewer.id
         article.reviewed_at = datetime.now(timezone.utc)
         db.commit()

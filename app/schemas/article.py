@@ -17,6 +17,7 @@ class ArticleListItem(BaseModel):
     date: str
     time: str
     status: ArticleStatus
+    is_featured: bool = Field(default=False, serialization_alias="isFeatured")
     reject_reason: str | None = Field(None, serialization_alias="rejectReason")
     ai_pre_review_excerpt: str | None = Field(
         None,
@@ -40,6 +41,7 @@ class ArticleDetail(BaseModel):
     date: str
     time: str
     status: ArticleStatus
+    is_featured: bool = Field(default=False, serialization_alias="isFeatured")
     content: str
     ai_pre_review: str = Field(serialization_alias="aiPreReview")
     ai_pre_review_status: str | None = Field(None, serialization_alias="aiPreReviewStatus")
@@ -109,6 +111,7 @@ class ArticleUpdateBody(BaseModel):
 
 class ApproveBody(BaseModel):
     platforms: list[str] = Field(default_factory=list)
+    is_featured: bool = Field(default=False, serialization_alias="isFeatured")
 
     @field_validator("platforms")
     @classmethod

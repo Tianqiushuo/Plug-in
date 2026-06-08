@@ -58,6 +58,8 @@ class Article(Base):
     ai_pre_review_error: Mapped[str | None] = mapped_column(Text, nullable=True)
     ai_pre_review_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
+    is_featured: Mapped[bool] = mapped_column(nullable=False, default=False)
+
     reviewed_by_user_id: Mapped[int | None] = mapped_column(
         BigInteger, ForeignKey("users.id"), nullable=True
     )
