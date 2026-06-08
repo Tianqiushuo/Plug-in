@@ -965,11 +965,14 @@ export function useModeration() {
               `已通过审核；桥接下发未成功：${res.bridgeError ?? '未知错误'}。${taskHint}`.trim()
             )
           }
-          await goToPublishTasks()
-          await loadBackendData()
+          // 审核后只刷新任务列表，不触发 bridge 同步（新任务还未被扩展处理）
+          await loadPublishTasksFromApi({ refreshPending: false })
+          // 异步刷新其他数据，不阻塞用户操作
+          void refreshStatsAndDashboard()
+          void refreshNotifications()
+          void refreshContentLibrary()
           void refreshWorkbenchList()
         } catch (e: unknown) {
-          void refreshNotifications()
           ElMessage.error(e instanceof ModApiError ? e.message : '审核提交失败')
         }
       })
@@ -992,14 +995,15 @@ export function useModeration() {
         try {
           await apiRejectArticle(id, value)
           ElMessage.warning('文章已驳回')
+          // 驳回后直接返回列表，不加载全部数据（避免延迟）
           currentView.value = 'list'
           detailArticle.value = null
           writerArticleDetail.value = null
           writerUploadDraft.value = null
-          await loadBackendData()
+          // 异步刷新工作台列表
           void refreshWorkbenchList()
+          void refreshStatsAndDashboard()
         } catch (e: unknown) {
-          void refreshNotifications()
           ElMessage.error(e instanceof ModApiError ? e.message : '驳回失败')
         }
       })
