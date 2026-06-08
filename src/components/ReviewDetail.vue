@@ -108,17 +108,22 @@
         </div>
       </div>
       <div v-if="userRole === 'reviewer'" class="action-btns">
+        <div class="featured-check">
+          <el-checkbox v-model="markAsFeatured" label="⭐ 标记为精品" size="large" />
+        </div>
         <button class="btn-reject" type="button" @click="emit('reject')">驳回</button>
-        <button class="btn-approve" type="button" @click="emit('approve')">通过</button>
+        <button class="btn-approve" type="button" @click="emit('approve', markAsFeatured)">通过</button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import MarkdownIt from 'markdown-it'
 import type { Article } from '@/composables/useModeration'
+
+const markAsFeatured = ref(false)
 
 const props = withDefaults(
   defineProps<{
@@ -157,7 +162,7 @@ const renderedAiHtml = computed(() => {
 
 const emit = defineEmits<{
   back: []
-  approve: []
+  approve: [isFeatured: boolean]
   reject: []
   'refresh-ai-review': []
   'update:selectedPlatforms': [v: string[]]

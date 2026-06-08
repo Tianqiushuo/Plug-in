@@ -936,21 +936,28 @@ export function useModeration() {
     }
   }
 
-  const approveArticle = () => {
+  const approveArticle = (isFeatured = false) => {
     const platformIds =
       selectedPlatforms.value.length > 0
         ? [...new Set(selectedPlatforms.value)]
         : []
     const labels = platformIds.map((v) => platformOptions.find((p) => p.value === v)?.label ?? v)
+
+    let confirmMsg = `确认审核通过？\n发布平台：${labels.join('、') || '未指定（发布端自选）'}\n\n稿件将标记为已通过；后端会写入发布任务表并按平台策略下发。`
+    if (isFeatured) {
+      confirmMsg += '\n\n⭐ 该文章将被标记为【精品文章】'
+    }
+
     ElMessageBox.confirm(
-      `确认审核通过？\n发布平台：${labels.join('、') || '未指定（发布端自选）'}\n\n稿件将标记为已通过；后端会写入发布任务表并按平台策略下发。`,
+      confirmMsg,
       '审核确认',
       { confirmButtonText: '确定', cancelButtonText: '取消', type: 'success' }
     )
       .then(async () => {
         const art = detailArticle.value!
         try {
-          const res = await apiApproveArticle(art.id, platformIds)
+          // 传递 isFeatured 参数给后端（目前后端暂未处理，预留接口）
+          const res = await apiApproveArticle(art.id, platformIds, isFeatured)
           const taskHint =
             res.publishTaskId != null ? `任务 #${res.publishTaskId} 已写入后端。` : ''
           if (res.bridgeOk) {

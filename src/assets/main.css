@@ -736,7 +736,19 @@ body {
 .action-btns {
   display: flex;
   gap: 16px;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 8px;
+}
+
+.featured-check {
+  flex: 1;
+}
+
+.featured-check :deep(.el-checkbox__label) {
+  font-size: 14px;
+  color: #6b7280;
+  font-weight: 500;
 }
 
 .btn-approve {

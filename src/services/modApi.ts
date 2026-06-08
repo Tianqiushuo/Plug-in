@@ -452,11 +452,11 @@ export interface ApproveArticleResponse {
   bridgeError: string | null
 }
 
-export async function approveArticle(id: number, platforms: string[]): Promise<ApproveArticleResponse> {
+export async function approveArticle(id: number, platforms: string[], isFeatured = false): Promise<ApproveArticleResponse> {
   return request<ApproveArticleResponse>('/articles/' + id + '/approve', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ platforms }),
+    body: JSON.stringify({ platforms, is_featured: isFeatured }),
   })
 }
 
