@@ -719,6 +719,7 @@ export function useModeration() {
         localStorage.removeItem(ACCESS_TOKEN_KEY)
         localStorage.removeItem('mod_pl_api_base_url')
         localStorage.removeItem('mod_pl_api_token')
+        isLoggedIn.value = false
         currentUserId.value = ''
         userRole.value = 'writer'
         loginForm.id = ''
