@@ -1,0 +1,143 @@
+{
+  "accounts": {},
+  "posts": {
+    "b2aeccb1-56fb-46a4-8cd7-8dc2a3a5a05d": {
+      "id": "b2aeccb1-56fb-46a4-8cd7-8dc2a3a5a05d",
+      "title": "״̬ͬ���������� 20260525",
+      "body_md": "# ״̬ͬ���������� 20260525\n\n����һƪ������֤ job ״̬ͬ���޸��Ĳ������¡�",
+      "summary": "��������",
+      "tags": "[]",
+      "categories": "[]",
+      "canonicalUrl": "",
+      "source_url": "",
+      "meta": "{\"articleId\":33,\"selectionMode\":\"reviewer_locked\",\"approvedPlatforms\":[\"csdn\"]}",
+      "createdAt": 1779691775642,
+      "updatedAt": 1779691775642
+    },
+    "cd7bb4b5-1a6d-48c0-93dd-ae876f01c6a2": {
+      "id": "cd7bb4b5-1a6d-48c0-93dd-ae876f01c6a2",
+      "title": "״̬ͬ���������� 20260525",
+      "body_md": "# ״̬ͬ���������� 20260525\n\n����һƪ������֤ job ״̬ͬ���޸��Ĳ������¡�",
+      "summary": "��������",
+      "tags": "[]",
+      "categories": "[]",
+      "canonicalUrl": "",
+      "source_url": "",
+      "meta": "{\"articleId\":33,\"selectionMode\":\"reviewer_locked\",\"approvedPlatforms\":[\"csdn\"]}",
+      "createdAt": 1779691932409,
+      "updatedAt": 1779691932409
+    },
+    "98af8e88-225f-4eb6-a6b3-eaace7ed9e9a": {
+      "id": "98af8e88-225f-4eb6-a6b3-eaace7ed9e9a",
+      "title": "状态同步测试文章 20260525",
+      "body_md": "# 状态同步测试文章 20260525\n\n测试",
+      "summary": "测试文章",
+      "tags": "[]",
+      "categories": "[]",
+      "canonicalUrl": "",
+      "source_url": "",
+      "meta": "{\"articleId\":33,\"coverUrl\":null,\"selectionMode\":\"reviewer_locked\",\"approvedPlatforms\":[\"csdn\"]}",
+      "createdAt": 1779692695826,
+      "updatedAt": 1779692695826
+    },
+    "29c9cc54-0e75-4a37-8f55-472b7ea13099": {
+      "id": "29c9cc54-0e75-4a37-8f55-472b7ea13099",
+      "title": "智能改变生活",
+      "body_md": "# 智能改变生活：当AI悄悄接管你的网络世界\n\n> 📌 导读：从医院病房到校园课堂，从办公会议到数据中心，AI正在以一种你未必察觉的方式，让网络联接更安全、更简单、更有价值。这不是科幻，这是正在发生的现实。\n\n---\n\n## 一、医院里的\"隐形守护者\"\n\n清晨7点，某三甲医院的护士小王推着护理车开始查房。她不知道的是，背后有一套AI系统正在默默工作——**智联星零漫游解决方案**。\n\n传统Wi-Fi的痛点，医护人员最懂：在病房之间移动时，终端漫游导致业务中断，医嘱系统卡顿、生命体征数据丢失，每次都要重新登录，效率低下。\n\n**智联星用\"同频组网\"技术解决了这个问题**：\n- 所有AP使用相同信道，消除漫游切换\n- 多个AP虚拟为单一逻辑AP，终端感知不到AP切换\n- 业务真正不中断，漫游切换时间<50ms\n\n> 效果：移动医护业务零中断，医护人员无需反复登录，工作效率提升40%。\n\n这背后，是AI在持续优化网络负载、规避干扰、保障关键业务。护士小王只管专注护理病人，网络的事，交给AI。\n\n---\n\n## 二、校园里的\"春蚕\"智慧\n\n下午3点，某高校的智慧教室里，老师正在用全息投影讲解分子结构。学生们通过AR眼镜互动学习，流畅无卡顿。\n\n这得益于**春蚕校园物联网解决方案**。传统校园网络面临三大挑战：\n- 终端数量激增（人均3-5台设备）\n- 应用场景复杂（在线课堂、VR/AR、远程实验）\n- 运维人员不足（一个工程师管上千台设备）\n\n**AI如何改变这一切？**\n\n**全网智能2.0**系统像一位\"网络自动驾驶司机\"：\n- 实时感知网络质量，自动调整资源分配\n- 识别7000+种应用，优先保障教学业务\n- 故障分钟级定位，从\"平均2小时\"缩短到\"15分钟\"\n\n> 数据：部署AI网络后，师生网络满意度从70%提升至95%，运维效率提升4倍。\n\n老师们专注教学，学生们专注学习，网络自己管自己。\n\n---\n\n## 三、办公室里的\"会议管家\"\n\n上午10点，某公司会议室。销售总监小李走进来，手机自动连接会议室Wi-Fi，无线投屏一键开启，异地同事的4K画面清晰流畅。\n\n这背后是**信锐同频Co-Meeting智能会议解决方案**。传统会议三痛点：\n- 投屏连接复杂，浪费时间\n- 远程视频卡顿，影响沟通\n- 有线无线割裂，体验不一致\n\n**AI带来的改变**：\n- **BYOM（自带会议）**：自动识别会议场景，智能优化网络\n- **无线投屏**：延迟<100ms，4K画质无损传输\n- **一体化管理**：有线无线统一策略，一次配置全局生效\n\n> 效果：会议准备时间从平均8分钟缩短至2分钟，团队协作效率提升30%。\n\n小李只管专注讨论方案，网络的事，AI搞定。\n\n---\n\n## 四、数据中心里的\"运维GPT\"\n\n凌晨2点，某企业数据中心。告警灯突然闪烁，但还没等值班工程师反应过来，**小信GPT**已经自动处理了问题。\n\n传统运维的困境：\n- 故障发现依赖人工巡检\n- 排查过程耗时耗力\n- 依赖资深工程师经验\n\n**全球首个基础网络运维GPT**改变了游戏规则：\n- **自然语言交互**：\"小信，为什么三楼会议室网络慢？\"\n- **秒级诊断**：自动分析日志，定位问题根源\n- **自动修复**：预设策略下，AI自动执行修复操作\n\n> 数据：AI运维将平均故障修复时间（MTTR）缩短70%，误报率降低80%。\n\n工程师从\"救火队员\"变成了\"架构师\"，专注于网络优化和创新。\n\n---\n\n## 五、你家的\"网络管家\"可能也在变聪明\n\n晚上8点，你在家刷短视频、开视频会议、玩云游戏，网络依然流畅。你可能不知道，你所在小区的接入网，也许已经用上了**Air-Auto无线智能网优系统**。 \n\n这套系统的工作原理：\n- **独立AI芯片**持续感知全信道射频环境（50+维度数据）\n- **10000+环境识别库**精准判断网络状态\n- **1400+问题识别库**自动发现潜在故障\n- **智能调度算法**在用户业务低峰期无感调优\n\n> 结果：网络体验持续提升，而你完全感知不到AI的存在。\n\n**最好的技术，是让你感觉不到技术的存在。**\n\n---\n\n## 六、智能时代的网络哲学\n\n从医院到校园，从办公室到数据中心，从企业到家庭，AI正在重新定义网络体验：\n\n**从\"看得见\"到\"看不见\"**\n- 过去：网络故障了，你知道哪里坏了\n- 现在：AI在故障发生前就修复了，你什么都没感觉到\n\n**从\"人找问题\"到\"问题找人\"**\n- 过去：用户投诉→工程师排查→定位问题→解决\n- 现在：AI预警→主动通知→提前解决→用户无感知\n\n**从\"被动响应\"到\"主动预测\"**\n- 过去：网络是工具，坏了才修\n- 现在：网络是智能体，持续自我优化\n\n---\n\n## 七、智能改变生活，从联接开始\n\n信锐技术的愿景很简单：**让联接更安全、更简单、更有价值**。\n\n这背后，是我们十一年如一日的专注：\n- **100,000+用户**的选择\n- **3000+合作伙伴**的认可\n- **44个服务网点**的覆盖\n- **40%研发人员**的投入\n- **20%年收入**的研发投入\n\n从2014到2025，从企业级WLAN到AI驱动的全联接网络，我们始终相信：**技术的目的，是让人的生活更美好**。\n\nAI不是替代人，而是解放人，让人专注更重要的事。\n\n网络不该是困扰，而应是助力。\n\n**智能改变生活，从每一次无缝的联接开始。**\n\n---\n\n**信锐技术** · 构建全联接的未来\n\n👇 **扫码体验AI驱动的智能网络**\n\n![公众号二维码]\n\n---\n\n**撰文** | 信锐技术产品市场部  \n**排版** | 信锐技术品牌组  \n**审核** | 企业传播部\n\n*本文案例基于真实客户部署场景*  \n*技术数据来源于信锐技术实验室测试及客户反馈*  \n*产品规格以实际版本为准，详情请咨询信锐技术销售代表*\n\n---\n\n**关键数据来源**：\n- 智联星品牌手册（医疗场景部署数据）\n- 春蚕校园物联网解决方案（教育行业案例）\n- 信锐同频Co-Meeting产品手册（会议场景优化数据）\n- 运维GPT产品发布资料（AI运维效果数据）\n- Air-Auto无线智能网优系统品牌手册（网优技术参数）\n- 全网智能2.0解决方案（自动驾驶网络能力）\n- 公司发展历程及市场地位统计（用户、合作伙伴数据）\n- 内部客户满意度调研报告（满意度提升数据）\n*以上数据均已通过信锐技术市场部核实*\n*相关技术参数以信锐技术官方最新发布为准*",
+      "summary": "这是一篇关于信锐技术AI网络解决方案的营销稿件，需要审核的内容包括：\n- 品牌合规性\n- 广告法合规性\n- 敏感表述\n- 数据准确性\n- 宣传用语是否恰当\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n**摘要**：稿件整体框架完整，但存在多处数据未标注来源、极限词使用、产品术语不规范等问题，需返工修订。主要风险集中在合规层和规范层。\n\n---\n\n## 一、合规层\n\n**[⚠ 违规]** **数据未标注来源**\n- **位置**：全文多处数据表述（如\"工作效率提升40%\"、\"满意度从70%提升至95%\"、\"运维效率提升4倍\"、\"会议准备时间从平均8分钟缩短至2分钟\"、\"团队协作效率提升30%\"、\"MTTR缩短70%\"、\"误报率降低80%\"等）\n- **问题**：违反《广告法》第十一条，广告使用数据、统计资料等引证内容的，应当真实、准确，并表明出处\n- **依据**：`kb/wiki/sources/advertising-law-original-text.md` 第十一条\n- **修改建议**：每个数据后需标注具体来源，如\"（数据来源：智联星品牌手册）\"、\"（数据来源：春蚕校园物联网解决方案案例）\"等\n\n**[⚠ 违规]** **绝对化用语**\n- **位置**：标题\"智能改变生活\"、章节标题\"智能时代的网络哲学\"、结尾\"从2014到2025，从企业级WLAN到AI驱动的全联接网络\"\n- **问题**：使用\"改变生活\"等绝对化表述，可能违反广告法关于绝对化用语的限制\n- **依据**：`kb/wiki/sources/advertising-law-original-text.md` 第九条\n- **修改建议**：调整为相对化表述，如\"智能助力生活\"、\"智能优化网络体验\"等\n\n**[🔍 建议]** **案例脱敏处理不足**\n- **位置**：\"某三甲医院\"、\"某高校\"、\"某公司\"、\"某企业数据中心\"\n- **问题**：案例描述未明确是否获得客户授权，存在潜在法律风险\n- **依据**：`kb/wiki/sources/sundray-marketing-case-data-alignment.md` 敏感信息处理要求\n- **修改建议**：在文末添加声明\"以上案例已获客户授权使用\"或进一步脱敏处理\n\n---\n\n## 二、规范层\n\n**[⚠ 违规]** **产品名称不规范**\n- **位置**：\"智联星零漫游解决方案\"、\"春蚕校园物联网解决方案\"、\"信锐同频Co-Meeting智能会议解决方案\"、\"小信GPT\"、\"Air-Auto无线智能网优系统\"、\"全网智能2.0\"\n- **问题**：产品名称未使用标准表述\n- **依据**：`kb/wiki/sources/sundray-brand-dictionary.md` 产品标准表述\n- **修改建议**：\n  - \"智联星零漫游解决方案\" → \"智联星零漫游解决方案 / iLink Star Zero-Roaming Solution\"（首次出现时使用中英双语）\n  - \"春蚕校园物联网解决方案\" → 需核实是否为标准产品名，建议使用\"信锐校园物联网解决方案\"\n  - \"信锐同频Co-Meeting智能会议解决方案\" → \"信锐同频Co-Meeting智能会议解决方案\"（如Co-Meeting为标准名称可保留，但需统一格式）\n  - \"小信GPT\" → 需核实是否为官方命名，建议使用标准产品名\n  - \"Air-Auto无线智能网优系统\" → \"Air-Auto无线智能网优系统\"（如为标准名称可保留）\n  - \"全网智能2.0\" → \"信锐全网智能2.0\"或标准产品名称\n\n**[⚠ 违规]** **技术术语大小写不规范**\n- **位置**：\"wifi\"、\"ai\"、\"ar\"、\"his/pacs\"、\"mttr\"、\"byom\"、\"gpt\"\n- **问题**：技术术语大小写不符合品牌规范\n- **依据**：`kb/wiki/sources/sundray-brand-dictionary.md` 大小写标准表述\n- **修改建议**：\n  - \"wifi\" → \"Wi-Fi\"\n  - \"ai\" → \"AI\"\n  - \"ar\" → \"AR\"\n  - \"his/pacs\" → \"HIS/PACS\"\n  - \"mttr\" → \"MTTR\"\n  - \"byom\" → \"BYOM\"\n  - \"gpt\" → \"GPT\"\n\n**[🔍 建议]** **品牌口号表述不一致**\n- **位置**：结尾\"让联接更安全、更简单、更有价值\"\n- **问题**：与标准品牌表述不完全一致\n- **依据**：`kb/wiki/sources/sundray-brand-dictionary.md` 愿景使命部分\n- **修改建议**：调整为标准表述\"Make the connection more secure, simpler and value-added\"或官方中文翻译\n\n**[🔍 建议]** **公司信息不完整**\n- **位置**：文末\"信锐技术\"\n- **问题**：未使用完整公司名称和标准英文名称\n- **依据**：`kb/wiki/sources/sundray-brand-dictionary.md` 公司信息部分\n- **修改建议**：补充完整信息\"信锐网科技术有限公司 / Shenzhen Sundray Technologies Company Limited\"\n\n---\n\n## 三、基础层\n\n**[🔍 建议]** **标点符号使用不规范**\n- **位置**：正文多处使用\"——\"（破折号）和\"**\"（加粗标记）\n- **问题**：部分破折号使用不规范，Markdown格式中星号使用不统一\n- **修改建议**：统一破折号为\"——\"或\"-\"，确保Markdown格式规范统一\n\n**[🔍 建议]** **部分语句冗长**\n- **位置**：\"这背后，是AI在持续优化网络负载、规避干扰、保障关键业务\"\n- **问题**：表述略显冗长，可更简洁\n- **修改建议**：调整为\"AI持续优化网络负载、规避干扰、保障关键业务\"\n\n---\n\n## 四、待确认项\n\n1. **\"春蚕校园物联网解决方案\"**是否为官方标准产品名称？知识库中未找到该名称，需核实\n2. **\"小信GPT\"**是否为官方命名？知识库中无此产品名称，需确认\n3. **所有案例数据**是否已获客户书面授权？需补充授权确认\n4. **\"同频组网\"技术**的专利情况？如涉及专利需标注专利号\n5. **\"全球首个基础网络运维GPT\"**表述是否有权威认证？此类\"首个\"表述需严格核实\n\n---\n\n## 五、修订优先级\n\n**高优先级**（必须修改）：\n- 补充所有数据来源标注\n- 修正产品名称和技术术语大小写\n- 调整绝对化用语表述\n\n**中优先级**（建议修改）：\n- 核实并统一产品名称标准表述\n- 完善公司信息\n- 规范标点符号使用\n\n**低优先级**（可考虑优化）：\n- 优化部分冗长语句\n- 增加客户授权声明\n\n---\n\n**终审提示**：以上审核基于内置知识库规则，最终发布前仍需业务责任人人工复核，特别是数据真实性、客户授权、专利声明等关键合规点。",
+      "tags": "[]",
+      "categories": "[]",
+      "canonicalUrl": "",
+      "source_url": "",
+      "meta": "{\"articleId\":34,\"coverUrl\":\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjYyOCIgdmlld0JveD0iMCAwIDEyMDAgNjI4Ij4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzRmNDZlNSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiM3YzNhZWQiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjYyOCIgZmlsbD0idXJsKCNiZykiLz4KICA8cmVjdCB4PSI2NCIgeT0iNjQiIHdpZHRoPSIxMDcyIiBoZWlnaHQ9IjUwMCIgcng9IjI0IiBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LDAuMDgpIi8+CiAgPHRleHQgeD0iOTYiIHk9IjIyMCIgZmlsbD0iI2UwZTdmZiIgZm9udC1zaXplPSIzNiIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiI+TW9kZXJhdGlvbiBQbGF0Zm9ybTwvdGV4dD4KICA8dGV4dCB4PSI5NiIgeT0iMzMwIiBmaWxsPSIjZmZmZmZmIiBmb250LXNpemU9IjY0IiBmb250LXdlaWdodD0iNzAwIiBmb250LWZhbWlseT0iU2Vnb2UgVUksIEFyaWFsLCBzYW5zLXNlcmlmIj7mmbrog73mlLnlj5jnlJ/mtLs8L3RleHQ+CiAgPHRleHQgeD0iOTYiIHk9IjUxNCIgZmlsbD0iI2M0YjVmZCIgZm9udC1zaXplPSIyOCIgZm9udC1mYW1pbHk9IlNlZ29lIFVJLCBBcmlhbCwgc2Fucy1zZXJpZiI+QXV0by1nZW5lcmF0ZWQgY292ZXI8L3RleHQ+Cjwvc3ZnPg==\",\"selectionMode\":\"reviewer_locked\",\"approvedPlatforms\":[\"csdn\"]}",
+      "createdAt": 1779694359049,
+      "updatedAt": 1779694359049
+    }
+  },
+  "jobs": {
+    "fc660b10-b03f-419a-b7be-51eaf41b8ae7": {
+      "id": "fc660b10-b03f-419a-b7be-51eaf41b8ae7",
+      "postId": "b2aeccb1-56fb-46a4-8cd7-8dc2a3a5a05d",
+      "clientRequestId": "publish-task-18",
+      "state": "reviewing",
+      "targets": "[{\"platform\":\"csdn\"}]",
+      "logs": "[{\"id\":\"7482d5ca-1c25-4643-9652-9b60758f2c09\",\"level\":\"info\",\"step\":\"server\",\"message\":\"发布任务创建，目标平台：csdn\",\"timestamp\":1779691932537},{\"id\":\"d792c55e-93d1-451e-943c-5006f9b9a8f3\",\"level\":\"warn\",\"step\":\"extension\",\"message\":\"发布中，等待审核: ������ 1/1���ȴ�ƽ̨���\",\"timestamp\":1779691945545}]",
+      "results": "[{\"platform\":\"csdn\",\"accountId\":\"csdn-test001\",\"status\":\"REVIEWING\",\"url\":\"https://editor.csdn.net/md?not_checkout=1&articleId=99999999\",\"error\":\"�����У��ȴ�ƽ̨��˽��\"}]",
+      "progress": 95,
+      "error": "������ 1/1���ȴ�ƽ̨���",
+      "scheduleAt": null,
+      "createdAt": 1779691932537,
+      "updatedAt": 1779691945545
+    },
+    "4538d53a-58de-44de-96ed-95ac3cdf5e75": {
+      "id": "4538d53a-58de-44de-96ed-95ac3cdf5e75",
+      "postId": "98af8e88-225f-4eb6-a6b3-eaace7ed9e9a",
+      "clientRequestId": "publish-task-18",
+      "state": "failed",
+      "targets": "[{\"platform\":\"csdn\"}]",
+      "logs": "[{\"id\":\"8cdabdf6-ab84-43ec-8376-b644f386b37f\",\"level\":\"info\",\"step\":\"server\",\"message\":\"发布任务创建，目标平台：csdn\",\"timestamp\":1779692696392},{\"id\":\"2dd24641-bdc3-4ab8-bb4d-d76e0516e123\",\"level\":\"warn\",\"step\":\"extension\",\"message\":\"发布中，等待审核: ������ 1/1���ȴ�ƽ̨���\",\"timestamp\":1779692741013},{\"id\":\"b1a51e0a-4da7-476b-a049-7bf9e00c45c3\",\"level\":\"info\",\"step\":\"extension\",\"message\":\"发布成功\",\"timestamp\":1779692765375},{\"id\":\"2d2ee3cb-a95e-4608-abc9-d8994269bec2\",\"level\":\"error\",\"step\":\"extension\",\"message\":\"发布失败: DOM ���ʧ�ܣ���ʱ\",\"timestamp\":1779692788240}]",
+      "results": "[{\"platform\":\"csdn\",\"accountId\":\"csdn-test001\",\"status\":\"FAILED\",\"error\":\"DOM ���ʧ�ܣ���ʱ\",\"updatedAt\":1779692600000}]",
+      "progress": 100,
+      "error": "DOM ���ʧ�ܣ���ʱ",
+      "scheduleAt": null,
+      "createdAt": 1779692696392,
+      "updatedAt": 1779692788240
+    },
+    "d49e6537-afb1-4f39-9b7f-b20c9410fad5": {
+      "id": "d49e6537-afb1-4f39-9b7f-b20c9410fad5",
+      "postId": "29c9cc54-0e75-4a37-8f55-472b7ea13099",
+      "clientRequestId": "publish-task-19",
+      "state": "pending",
+      "targets": "[{\"platform\":\"csdn\"}]",
+      "logs": "[{\"id\":\"3a55593d-b56a-4c71-8b19-90611e0dbcec\",\"level\":\"info\",\"step\":\"server\",\"message\":\"发布任务创建，目标平台：csdn\",\"timestamp\":1779694359821}]",
+      "results": "[]",
+      "progress": 0,
+      "error": "",
+      "scheduleAt": null,
+      "createdAt": 1779694359821,
+      "updatedAt": 1779694359821
+    }
+  },
+  "platformMaps": {
+    "ff9809f0-c5cd-4802-ac43-c5d536366593": {
+      "id": "ff9809f0-c5cd-4802-ac43-c5d536366593",
+      "postId": "b2aeccb1-56fb-46a4-8cd7-8dc2a3a5a05d",
+      "platform": "csdn",
+      "accountId": "",
+      "platformPostId": "",
+      "platformUrl": "",
+      "status": "pending",
+      "lastSyncAt": null,
+      "error": "",
+      "createdAt": 1779691932537,
+      "updatedAt": 1779691932537
+    },
+    "ed90328e-d3dc-4122-85ac-361c0e466176": {
+      "id": "ed90328e-d3dc-4122-85ac-361c0e466176",
+      "postId": "98af8e88-225f-4eb6-a6b3-eaace7ed9e9a",
+      "platform": "csdn",
+      "accountId": "",
+      "platformPostId": "",
+      "platformUrl": "",
+      "status": "pending",
+      "lastSyncAt": null,
+      "error": "",
+      "createdAt": 1779692696392,
+      "updatedAt": 1779692696392
+    },
+    "eb651f4f-7a82-439a-afaa-2564448dba23": {
+      "id": "eb651f4f-7a82-439a-afaa-2564448dba23",
+      "postId": "29c9cc54-0e75-4a37-8f55-472b7ea13099",
+      "platform": "csdn",
+      "accountId": "",
+      "platformPostId": "",
+      "platformUrl": "",
+      "status": "pending",
+      "lastSyncAt": null,
+      "error": "",
+      "createdAt": 1779694359821,
+      "updatedAt": 1779694359821
+    }
+  },
+  "config": {}
+}

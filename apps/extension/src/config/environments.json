@@ -1,0 +1,13 @@
+{
+  "default": "prod",
+  "environments": {
+    "dev": {
+      "label": "开发环境",
+      "apiBase": "http://localhost:8000"
+    },
+    "prod": {
+      "label": "生产环境",
+      "apiBase": "http://10.6.130.15"
+    }
+  }
+}

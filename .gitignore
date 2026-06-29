@@ -1,0 +1,49 @@
+# Dependencies
+node_modules
+.pnpm-store
+
+# Build outputs
+dist
+dist-*
+*.local
+
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# Editor & IDE
+.vscode
+.idea
+*.swp
+*.swo
+*~
+
+# AI Tools
+.kiro
+.claude
+.cursor
+.copilot
+.aider*
+.continue
+CLAUDE.md
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+.env.local
+.env.*.local
+
+# Temp
+*.tmp
+.cache
+
+# Extension build artifacts
+apps/extension/public/md-editor/static/js/
+apps/agent-bridge/.native-host/
+
+# Backup files
+*.bak

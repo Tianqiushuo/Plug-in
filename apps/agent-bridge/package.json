@@ -1,0 +1,24 @@
+{
+  "name": "@synccaster/agent-bridge",
+  "version": "2.0.0",
+  "type": "module",
+  "bin": {
+    "synccaster-agent-bridge-native": "./dist/native-host.js",
+    "synccaster-agent-bridge-mcp": "./dist/mcp.js",
+    "synccaster-agent-server": "./dist/agent-server.js"
+  },
+  "scripts": {
+    "build": "pnpm --filter @synccaster/agent-protocol build && tsc -p tsconfig.json",
+    "install:native:linux": "node ./scripts/install-native-host-linux.mjs",
+    "start": "node dist/agent-server.js"
+  },
+  "dependencies": {
+    "@synccaster/agent-protocol": "workspace:*",
+    "sql.js": "^1.13.0",
+    "uuid": "^11.0.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.1"
+  }
+}
