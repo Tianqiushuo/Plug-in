@@ -1,31 +1,79 @@
 <div align="center">
 
-# <img src="apps/extension/public/assets/icon-128.png" alt="SyncCaster" width="36" align="absmiddle" /> SyncCaster：多平台文章同步助手
+# <img src="apps/extension/public/assets/icon-128.png" alt="SyncCaster" width="36" align="absmiddle" /> SyncCaster — 多平台内容同步管理系统
 
-_**一次编辑，处处发布 —— 多平台内容同步 Chrome 扩展**_
+_**文稿审核 → 多平台一键发布 —— 企业级内容生产与分发平台**_
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Chrome Extension](https://img.shields.io/badge/Chrome-Extension%20MV3-4285F4?logo=googlechrome&logoColor=white)](#)
 [![Vue 3](https://img.shields.io/badge/Vue-3.x-4FC08D?logo=vuedotjs&logoColor=white)](#)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Python-009688?logo=fastapi&logoColor=white)](#)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)](#)
 
 </div>
 
-SyncCaster 是一个浏览器扩展，帮助内容创作者将文章一键同步到多个博客平台。
+本系统基于开源项目 [SyncCaster](https://github.com/RyanYipeng/SyncCaster) 二次开发，在其 Chrome 扩展能力之上，新增了**文稿审核管理工作台**、**AI 智能预审**、**Agent Bridge 远程任务调度**等企业级功能，形成完整的内容生产 → 审核 → 多平台发布闭环。
 
-> 🔒 本扩展完全本地运行，不收集、不存储任何用户信息。**如需添加更多平台或改善同步准确度，欢迎提 Issue 或 PR**。
+> 🔒 扩展端完全在本地运行，不收集用户信息。后端对接内部 API，所有数据存储在自有 MySQL 数据库中。
 
 ## ✨ 特性
 
-- 📝 内置 Markdown 编辑器，支持实时预览
-- 🔍 智能采集任意网页文章内容
-- 🚀 一键同步到 17+ 主流博客平台
-- 🔐 自动检测各平台登录状态
-- 📁 同步的标签页自动归入分组，便于管理
-- 🎨 微信公众号同步时完整保留渲染样式
-- 🧮 支持 LaTeX 数学公式渲染
+### 审核管理工作台
 
-## 🌐 已支持的平台
+- 📝 **文稿上传**：支持单篇/批量（最多 20 篇）`.md` 文件上传
+- 👥 **角色分工**：writer（写手）上传文章，reviewer（审核员）审阅驳回
+- 🔍 **审核工作台**：按状态 Tab 筛选，关键词搜索，分页浏览
+- ✅ **审核通过 + 平台多选**：批准后选择 40+ 目标发布平台
+- 🏆 **精品标记**：审核员可标记文章为精品，扩展端单独展示
+- 🔄 **AI 智能预审**：集成 CoPaw 网关，上传后自动预审并展示结果
+
+### 多平台发布（基于 SyncCaster）
+
+- 🚀 **SSE 长连接任务下发**：后端通过 Agent Bridge 将发布任务实时推送至扩展
+- 🔐 **JWT 认证 + 远程 RPC**：登录同步设置，告别 CORS 拦截
+- 📁 **40+ 平台适配器**：覆盖掘金、CSDN、知乎、微信公众号等全部主流平台
+- 📊 **发布结果回报**：扩展自动上报成功/失败状态，管理端实时展示
+
+## 🏗️ 系统架构
+
+```
+┌──────────────────┐     HTTP/REST      ┌──────────────────┐
+│  Chrome 扩展端    │ ◄─────────────────► │   FastAPI 后端   │
+│  (SyncCaster)     │  JWT + SSE 中继     │   (mod_pl-api)   │
+│  MV3 Service      │                     │  MySQL 8.4       │
+│  Worker           │                     └────────┬─────────┘
+└────────┬─────────┘                              │
+         │                                        │
+         │  fetch / 注入 Content Script            │
+         ▼                                        ▼
+   ┌─────────────┐                     ┌──────────────────┐
+   │ 40+ 平台编辑器 │                     │  Vue 3 管理前端   │
+   │ (掘金/知乎等)  │                     │ (moderation_     │
+   └─────────────┘                     │    platform)     │
+                                       └──────────────────┘
+```
+
+### 组件说明
+
+| 组件 | 路径 | 技术栈 | 端口 |
+|------|------|--------|------|
+| **mod_pl-api**（后端） | `apps/../` 外部独立仓库 | Python / FastAPI / SQLAlchemy / Alembic | 8000 |
+| **moderation_platform**（前端） | 外部独立仓库 | Vue 3 / Element Plus / Vite | 5173 |
+| **SyncCaster 扩展** | `apps/extension/` | Chrome MV3 / TypeScript / Vue / WXT | N/A |
+| **Agent Bridge** | `apps/agent-bridge/` | Node.js HTTP Server + WebSocket | 39124 / 39123 |
+
+### 核心业务流程
+
+1. **写手**通过管理前端上传 Markdown 文章
+2. **AI 预审**自动对文章进行智能审核（CoPaw 网关）
+3. **审核员**在管理端审阅文章，可批准、驳回或标记为精品
+4. 批准时选择目标发布平台（40+ 平台可选）
+5. 后端通过 **SSE 长连接**将发布任务推送至 Chrome 扩展
+6. 扩展自动打开平台编辑器，注入 Content Script 完成发布
+7. 发布结果（成功/失败）通过 Bridge 回报到后端
+8. 管理端查看发布状态和统计数据
+
+## 🌐 已支持的发布平台
 
 | 平台 | Markdown | LaTeX | 备注 |
 |:----:|:--------:|:-----:|:-----|
@@ -46,193 +94,212 @@ SyncCaster 是一个浏览器扩展，帮助内容创作者将文章一键同步
 | 百家号 | ✅ | ✅ | 富文本编辑器 |
 | 网易号 | ✅ | ✅ | 富文本编辑器 |
 | Medium | ✅ | ✅ | 英文平台 |
+| 头条号 | ✅ | | |
+| 黄页88 | ✅ | | B2B 平台 |
+| ... | | | **共 40+ 平台适配器**，详见 `packages/adapters/src/` |
 
 ## 🛠️ 技术栈
 
-- **前端框架**: Vue 3 + TypeScript
-- **构建工具**: Vite + pnpm (monorepo)
-- **UI 框架**: Naive UI + UnoCSS
-- **数据存储**: IndexedDB (Dexie.js)
-- **Markdown**: marked + highlight.js + KaTeX + Mermaid
-- **扩展 API**: Chrome Extension Manifest V3
+| 层面 | 技术 |
+|------|------|
+| **后端** | Python 3.10+ / FastAPI / SQLAlchemy / PyMySQL / Alembic |
+| **前端** | Vue 3 / Element Plus / Vite / TypeScript / Pinia |
+| **扩展** | Chrome MV3 / TypeScript / Vue 3 / Naive UI / WXT / UnoCSS |
+| **Agent Bridge** | Node.js / HTTP Server / WebSocket |
+| **数据库** | MySQL 8.4 (utf8mb4) |
+| **通信协议** | REST API / SSE (Server-Sent Events) / WebSocket |
+| **认证** | JWT (HS256) |
 
-## ⚙️ 核心功能
+## ⚙️ 核心功能详解
 
-### 1. 内容采集
-- 从任意网页采集文章内容
-- 智能提取标题、正文、图片、公式
-- 基于 AST 的规范化处理（CanonicalAST）
-- 转换为统一的 Markdown 格式
-![alt text](docs/SyncCaster小窗.png)
+### 1. 文稿审核管理
 
-### 2. Markdown 编辑器
-- 内置功能完整的 Markdown 编辑器
-- 实时预览，支持代码高亮
-- LaTeX 数学公式渲染（KaTeX）
-- Mermaid 图表支持
-- 多种主题样式
-![alt text](docs/SyncCaster文章编辑页.png)
+- 写手上传 `.md` 文件，服务端存储正文到 MySQL
+- 审核员工作台查看待审文章列表，按状态/分类/关键词筛选
+- 详情页面双栏展示：左侧原文，右侧 AI 预审结果
+- 审核通过时勾选目标平台（`wechat`、`juejin`、`csdn` 等），任务进入发布队列
 
-### 3. 多平台发布
-- 支持 17+ 主流博客平台
-- DOM 自动化模拟人工发布
-- 统一的适配器接口
-- 智能图片处理和上传
-![alt text](docs/SyncCaster主页.png)
+### 2. AI 智能预审（CoPaw 集成）
 
-### 4. 账号管理
-- 自动检测平台登录状态
-- Cookie 过期预警
-- 一键刷新账号状态
-- 支持重新登录
-![alt text](docs/SyncCaster账号管理页.png)
+- 文章上传后自动调用 CoPaw 网关进行内容预审
+- 预审结果展示在审核详情页，辅助审核员判断
+- 驳回后重新编辑提交时触发流式 SSE 预审
+- 配置项：`workspace_id`、`employee_code`、`jwt_secret` 等
 
-### 5. 任务管理
-- 发布任务队列
-- 实时进度跟踪
-- 详细日志记录
-- 失败重试机制
-![alt text](docs/SyncCaster任务中心页.png)
+### 3. Agent Bridge — 远程任务调度
+
+- **HTTP 端口 39124**：后端主动调用扩展，下发发布任务
+- **WebSocket 端口 39123**：前端通过 WS 轮询扩展账号状态
+- 扩展端通过 SSE 长连接接收后端任务指令，网络中断自动重连
+- 登录成功后前端同步设置远程 Agent RPC 配置，不再依赖本地 Bridge
+
+### 4. 多平台自动发布
+
+- 扩展 Service Worker 作为发布引擎，执行 DOM 自动化发布
+- 每个平台有独立的适配器（`packages/adapters/src/`），实现 `PlatformAdapter` 接口
+- 智能处理图片：自动下载文章图片并重新上传到目标平台
+- 支持标签、封面图、分类等字段映射
+
+### 5. 账号管理与同步
+
+- 扩展端检测各平台登录状态，通过 HTTP 直接推送到管理端
+- 三种同步策略：即时同步 / 启动全量推送 / 定时全量推送（30s）
+- 管理端每 5 秒轮询 Bridge 获取最新账号状态
+- 支持 Cookie 过期检测与一键刷新
 
 ## 📁 项目结构
 
 ```
 SyncCaster/
 ├── apps/
-│   └── extension/              # Chrome 扩展应用
+│   ├── extension/              # Chrome 扩展应用
+│   │   ├── src/
+│   │   │   ├── background/     # Service Worker
+│   │   │   │   ├── index.ts              # 消息处理、任务调度
+│   │   │   │   ├── account-service.ts    # 账号管理服务
+│   │   │   │   ├── platform-api.ts       # 平台 API
+│   │   │   │   ├── publish-engine.ts     # 发布引擎
+│   │   │   │   ├── moderation-api.ts     # ★ 新增：审核后端 API 对接
+│   │   │   │   ├── moderation-auth.ts    # ★ 新增：审核端认证
+│   │   │   │   ├── agent-sse-client.ts   # ★ 新增：SSE 任务接收
+│   │   │   │   └── native-agent-bridge.ts# ★ 新增：Native Bridge
+│   │   │   ├── content-scripts/          # 内容脚本（注入平台页面）
+│   │   │   ├── config/
+│   │   │   │   └── environments.json     # ★ 新增：开发/生产环境配置
+│   │   │   └── ui/                       # Vue 界面
+│   │   │       ├── options/              # 主界面
+│   │   │       │   ├── views/
+│   │   │       │   │   ├── Dashboard.vue
+│   │   │       │   │   ├── Editor.vue
+│   │   │       │   │   ├── Posts.vue     # ★ 新增：精品文章展示
+│   │   │       │   │   ├── Accounts.vue
+│   │   │       │   │   └── Tasks.vue     # ★ 新增：SSE 任务中心
+│   │   │       │   └── components/
+│   │   │       │       └── ModerationLoginDialog.vue  # ★ 新增
+│   │   │       ├── popup/
+│   │   │       └── sidepanel/
+│   │   └── dist/               # 构建输出（加载到 Chrome）
+│   │
+│   └── agent-bridge/           # ★ 新增：Agent Bridge 服务
 │       ├── src/
-│       │   ├── background/     # Service Worker（后台脚本）
-│       │   │   ├── index.ts              # 消息处理、任务调度
-│       │   │   ├── account-service.ts    # 账号管理服务
-│       │   │   ├── platform-api.ts       # 平台 API 调用
-│       │   │   ├── publish-engine.ts     # 发布引擎核心
-│       │   │   ├── publish-progress.ts   # 发布进度管理
-│       │   │   ├── tab-group-manager.ts  # 标签页分组管理
-│       │   │   ├── wechat-md-publish.ts  # 微信公众号发布
-│       │   │   └── inpage-runner.ts      # 站内脚本执行器
-│       │   ├── content-scripts/          # 内容脚本（页面注入）
-│       │   │   ├── index.ts              # 入口
-│       │   │   ├── auth-detector.ts      # 登录状态检测
-│       │   │   ├── canonical-collector.ts # 内容采集器
-│       │   │   └── collector-utils.ts    # 采集工具函数
-│       │   └── ui/                       # 用户界面
-│       │       ├── popup/                # 弹出窗口
-│       │       ├── sidepanel/            # 侧边栏
-│       │       └── options/              # 设置页面（主界面）
-│       │           ├── views/            # 页面视图
-│       │           │   ├── Dashboard.vue # 仪表盘
-│       │           │   ├── Editor.vue    # Markdown 编辑器
-│       │           │   ├── Posts.vue     # 文章管理
-│       │           │   ├── Accounts.vue  # 账号管理
-│       │           │   └── Tasks.vue     # 任务管理
-│       │           └── components/       # 组件
-│       ├── public/
-│       │   └── md-editor/      # 内嵌 Markdown 编辑器
-│       └── dist/               # 构建输出
+│       │   ├── http-server.ts  # HTTP 服务端（39124）
+│       │   ├── agent-server.ts # 任务调度服务
+│       │   ├── native-host.ts  # Native Messaging Host
+│       │   └── mcp.ts          # MCP 协议支持
+│       └── synccaster-data.json
+│
 ├── packages/
-│   ├── adapters/               # 平台适配器
+│   ├── adapters/               # 平台适配器（40+）
 │   │   └── src/
-│   │       ├── base-adapter.ts # 适配器基类
-│   │       ├── juejin.ts       # 掘金
-│   │       ├── csdn.ts         # CSDN
-│   │       ├── zhihu.ts        # 知乎
-│   │       ├── jianshu.ts      # 简书
-│   │       ├── cnblogs.ts      # 博客园
-│   │       ├── wechat.ts       # 微信公众号
-│   │       ├── 51cto.ts        # 51CTO
-│   │       ├── tencent-cloud.ts # 腾讯云
-│   │       ├── aliyun.ts       # 阿里云
-│   │       ├── segmentfault.ts # 思否
-│   │       ├── bilibili.ts     # 哔哩哔哩
-│   │       ├── oschina.ts      # 开源中国
-│   │       ├── toutiao.ts      # 今日头条
-│   │       ├── infoq.ts        # InfoQ
-│   │       ├── baijiahao.ts    # 百家号
-│   │       ├── wangyihao.ts    # 网易号
-│   │       ├── medium.ts       # Medium
-│   │       └── index.ts        # 适配器注册
+│   │       ├── base-adapter.ts
+│   │       ├── juejin.ts / csdn.ts / zhihu.ts / ...
+│   │       ├── huangye88.ts / b2b168.ts / ...  # ★ 新增企业级平台
+│   │       └── index.ts
 │   ├── core/                   # 核心模块
 │   │   └── src/
-│   │       ├── types/          # TypeScript 类型定义
-│   │       ├── db/             # IndexedDB 数据库（Dexie）
-│   │       ├── ast/            # AST 处理（DOM → 规范化）
-│   │       │   ├── canonical-ast.ts   # 规范化 AST 定义
-│   │       │   ├── dom-to-ast.ts      # DOM 转 AST
-│   │       │   ├── ast-transformer.ts # AST 转换器
-│   │       │   ├── ast-serializer.ts  # AST 序列化
-│   │       │   └── pipeline.ts        # 处理管道
+│   │       ├── types/          # TypeScript 类型
+│   │       ├── db/             # IndexedDB (Dexie)
+│   │       ├── ast/            # AST 规范化处理
 │   │       ├── collector/      # 内容采集
-│   │       │   ├── canonical-collector.ts # 规范化采集器
-│   │       │   └── platform-rules.ts      # 平台规则
 │   │       ├── renderer/       # Markdown 渲染
-│   │       │   └── mdh-core.ts # MDH 渲染核心
 │   │       ├── wechat/         # 微信公众号专用
-│   │       │   ├── wechat-formatter.ts # 格式化器
-│   │       │   ├── renderer.ts         # 渲染器
-│   │       │   └── themes.ts           # 主题样式
-│   │       ├── assets/         # 资源处理
-│   │       │   ├── image-pipeline.ts   # 图片处理管道
-│   │       │   └── platform-strategies.ts # 平台策略
-│   │       └── storage/        # 存储桥接
-│   │           └── chrome-storage-bridge.ts
+│   │       └── assets/         # 图片/资源处理
 │   └── utils/                  # 工具函数
+│
 ├── md/                         # Markdown 编辑器子项目
-│   └── apps/web/               # Web 编辑器应用
 ├── docs/                       # 项目文档
-│   ├── WECHAT_PUBLISH_FLOW.md  # 微信发布流程
-│   ├── WECHAT_FORMATTER.md     # 微信格式化器
-│   ├── CROSS_PLATFORM_PUBLISH.md # 跨平台发布
-│   ├── CANONICAL_AST_UPGRADE.md  # AST 升级说明
-│   ├── LOGIN_STATE_MANAGEMENT.md # 登录状态管理
-│   └── ...
-└── scripts/                    # 构建脚本
+├── scripts/                    # 构建脚本
+├── synccaster-skill/           # Claude Code 技能配置
+└── package.json                # pnpm workspace 根配置
 ```
 
-## 🔌 适配器架构
+> **注意：** 审核后端（`mod_pl-api`）和管理前端（`moderation_platform`）为外部独立仓库，不包含在本目录中。
 
-### 适配器接口
+## 🚀 快速开始
 
-```typescript
-interface PlatformAdapter {
-  id: PlatformId;           // 平台标识
-  name: string;             // 平台名称
-  kind: 'dom' | 'api';      // 适配器类型
-  capabilities: {           // 平台能力
-    supportsMarkdown: boolean;
-    supportsHtml: boolean;
-    supportsTags: boolean;
-    supportsLatex: boolean;
-    // ...
-  };
-  
-  ensureAuth(ctx): Promise<AuthSession>;     // 认证检查
-  transform(post, ctx): Promise<Payload>;    // 内容转换
-  publish(payload, ctx): Promise<Result>;    // 发布
-  
-  dom?: {                   // DOM 自动化配置
-    matchers: string[];     // 匹配的 URL 模式
-    fillAndPublish(payload): Promise<Result>;
-  };
+### 前置要求
+
+- Node.js 18+
+- pnpm 8+
+- Chrome 浏览器
+
+### 1. 安装依赖 & 构建扩展
+
+```bash
+git clone https://github.com/Tianqiushuo/Plug-in.git
+cd Plug-in
+
+pnpm install
+pnpm run build       # 构建扩展 → apps/extension/dist/
+```
+
+### 2. 加载到 Chrome
+
+1. 打开 `chrome://extensions/`
+2. 开启右上角 **开发者模式**
+3. 点击 **加载已解压的扩展程序**
+4. 选择 `apps/extension/dist` 目录
+
+### 3. 配置后端地址
+
+编辑 `apps/extension/src/config/environments.json`：
+
+```json
+{
+  "default": "prod",
+  "environments": {
+    "dev": {
+      "label": "开发环境",
+      "apiBase": "http://localhost:8000"
+    },
+    "prod": {
+      "label": "生产环境",
+      "apiBase": "http://your-server-ip:8000"
+    }
+  }
 }
 ```
 
-### 发布流程
+### 4. 启动配套服务（独立仓库）
 
+**后端 API**（`mod_pl-api`）：
+
+```bash
+cd mod_pl-api
+python main.py --env dev        # 开发模式
+# 或
+docker compose up -d            # Docker Compose（含 MySQL）
 ```
-1. 用户选择文章和目标平台
-2. 创建发布任务（Job）
-3. 对每个目标平台：
-   a. 获取适配器
-   b. 检查认证状态
-   c. 转换内容格式（Markdown/HTML）
-   d. 处理图片资源
-   e. 执行发布：
-      - DOM 模式：打开目标页面，执行 fillAndPublish
-      - API 模式：直接调用平台 API
-   f. 记录结果
-4. 更新任务状态
-5. 标签页自动归入分组
+
+**管理前端**（`moderation_platform`）：
+
+```bash
+cd moderation_platform
+npm install
+npm run dev                     # http://127.0.0.1:5173
 ```
+
+## 📖 开发指南
+
+### 添加新平台适配器
+
+1. 在 `packages/adapters/src/` 创建新文件（如 `newplatform.ts`）
+2. 继承 `BaseAdapter` 或实现 `PlatformAdapter` 接口
+3. 在 `index.ts` 中导出并注册
+4. 在 `packages/core/src/types/platforms.ts` 添加平台 ID
+
+### 添加新发布平台到审核系统
+
+1. 在前端 `platformOptions` 中添加平台选项
+2. 在后端 `app/constants.py` 中更新平台字典
+3. 确保扩展端 `platform-api.ts` 中有对应的检测逻辑
+
+### 调试技巧
+
+1. **扩展 Service Worker 日志**：`chrome://extensions/` → SyncCaster → 查看 Service Worker 控制台
+2. **Agent Bridge 日志**：查看 Bridge 服务运行日志
+3. **后端日志**：启动时设置 `APP_ENV=dev` 输出 DEBUG 级别日志
+4. **SSE 连接状态**：后端 `/api/publish-tasks` 接口查看任务状态
 
 ## 📊 数据模型
 
@@ -247,141 +314,43 @@ interface CanonicalPost {
   cover?: AssetRef;
   tags?: string[];
   categories?: string[];
-  assets?: AssetRef[];  // 图片等资源
-  formulas?: MathNode[]; // 提取的公式
+  assets?: AssetRef[];
+  formulas?: MathNode[];
+  is_premium?: boolean; // ★ 新增：精品标记
 }
 ```
 
-### Account（账号模型）
+### 审核端 Article 模型
 
 ```typescript
-interface Account {
-  id: string;
-  platform: PlatformId;
-  nickname: string;
-  avatar?: string;
-  status: 'active' | 'expired';
-  cookieExpiresAt?: number;
-  lastError?: string;
+interface Article {
+  id: number;
+  title: string;
+  author: string;
+  category: string;
+  status: 'pending' | 'approved' | 'rejected';
+  platforms?: string[];       // 审核通过时选择
+  body_md: string;            // 正文 Markdown
+  ai_pre_review: string;      // AI 预审结果
+  reject_reason?: string;     // 驳回原因
+  created_at: string;
 }
 ```
-
-### Job（发布任务）
-
-```typescript
-interface Job {
-  id: string;
-  postId: string;
-  targets: PublishTarget[];
-  state: 'PENDING' | 'RUNNING' | 'PAUSED' | 'FAILED' | 'DONE';
-  progress: number;
-  logs: LogEntry[];
-}
-```
-## 🚀 快速开始
-
-### 方式一：下载预构建包（推荐）
-
-适合普通用户，无需安装任何开发工具。
-
-1. 前往 [Releases 页面](https://github.com/RyanYipeng/SyncCaster/releases) 下载最新版本
-2. 下载 `Source code.zip` 文件
-3. 解压 ZIP 文件到任意文件夹（如 `D:\SyncCaster`）
-4. 打开 Chrome，访问 `chrome://extensions/`
-5. 开启右上角的 **开发者模式**
-6. 点击 **加载已解压的扩展程序**
-7. 选择刚才解压的文件夹
-
-> **提示**：解压后的文件夹请勿删除，Chrome 需要持续访问该目录。
-
----
-
-### 方式二：从源码构建
-
-适合开发者或需要自定义修改的用户。
-
-#### 环境要求
-
-- Node.js 18+
-- pnpm 8+
-
-#### 构建步骤
-
-```bash
-# 克隆仓库
-git clone git@github.com:RyanYipeng/SyncCaster.git
-cd SyncCaster
-
-# 安装依赖
-pnpm install
-
-# 构建扩展
-pnpm build
-```
-
-#### 加载本地扩展
-
-1. 打开 Chrome，访问 `chrome://extensions/`
-2. 开启右上角的 **开发者模式**
-3. 点击 **加载已解压的扩展程序**
-4. 选择 `apps/extension/dist` 目录
-
-#### 开发者命令
-
-```bash
-pnpm dev    # 开发模式（热更新）
-pnpm test   # 运行测试
-```
-
-## 📖 开发指南
-
-### 添加新适配器
-
-1. 在 `packages/adapters/src/` 创建新文件
-2. 继承 `BaseAdapter` 或实现 `PlatformAdapter` 接口
-3. 在 `index.ts` 中导出并注册
-4. 在 `packages/core/src/types/platforms.ts` 添加平台 ID
-
-```typescript
-// newplatform.ts
-import { BaseAdapter } from './base-adapter';
-
-export class NewPlatformAdapter extends BaseAdapter {
-  id = 'newplatform' as const;
-  name = '新平台';
-  
-  dom = {
-    matchers: ['https://newplatform.com/editor*'],
-    async fillAndPublish(payload) {
-      // 实现 DOM 自动化逻辑
-    },
-  };
-}
-```
-
-### 调试技巧
-
-1. **查看后台日志**: 右键扩展图标 → 检查 Service Worker
-2. **查看页面日志**: 在目标平台页面打开开发者工具
-3. **调试模式**: 修改 `publish-engine.ts` 中的 `closeTab: false` 保持标签页打开
 
 ## 📚 相关文档
 
 - [微信公众号发布流程](./docs/WECHAT_PUBLISH_FLOW.md)
-- [微信格式化器](./docs/WECHAT_FORMATTER.md)
 - [跨平台发布](./docs/CROSS_PLATFORM_PUBLISH.md)
 - [规范化 AST 升级](./docs/CANONICAL_AST_UPGRADE.md)
+- [登录状态管理](./docs/LOGIN_STATE_MANAGEMENT.md)
 
 ## 🙏 致谢
-感谢下面的开源项目：
-- [md](https://github.com/doocs/md)
 
-## ⭐ Star History
-[![Star History Chart](https://api.star-history.com/svg?repos=RyanYipeng/SyncCaster&type=date&legend=top-left)](https://www.star-history.com/#RyanYipeng/SyncCaster&type=date&legend=top-left)
+- 基于开源项目 [SyncCaster](https://github.com/RyanYipeng/SyncCaster) 二次开发
+- 感谢 [md](https://github.com/doocs/md) 项目提供的 Markdown 编辑器基础
 
 ## 📄 License
 
 本项目基于 [MIT 许可证](./LICENSE) 开源。
 
-
-如有问题或建议，欢迎提交 [Issue](https://github.com/RyanYipeng/SyncCaster/issues) 或 [Pull Request](https://github.com/RyanYipeng/SyncCaster/pulls)。
+如有问题或建议，欢迎提交 [Issue](https://github.com/Tianqiushuo/Plug-in/issues) 或 [Pull Request](https://github.com/Tianqiushuo/Plug-in/pulls)。
